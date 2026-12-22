@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- Draevorn monochrome icon: white logo silhouette on transparent canvas.
+         Black areas in the source image are represented as transparent cutouts. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="
+            M355,284
+            L653,284
+            C665,284 673,292 673,305
+            L673,482
+            L572,602
+            L670,701
+            C674,706 668,716 655,716
+            L367,716
+            L348,701
+            L348,289
+            Z
+
+            M356,292
+            L453,384
+            L453,620
+            L389,689
+            L372,694
+            L372,312
+            Z
+
+            M578,608
+            L673,503
+            L673,699
+            Z
+
+            M356,708
+            L372,694
+            L481,694
+            L571,602
+            L670,701
+            L655,708
+            Z" />
+</vector>

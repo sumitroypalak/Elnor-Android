@@ -1,0 +1,226 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.elnor.app
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+// ----------------------------- Note card -----------------------------------
+
+/**
+ * One entry of the three-dot menu of a note. To add Pin, Archive and so on later, pass one more
+ * entry in the list of [NoteCard]. Nothing else has to change.
+ */
+data class NoteMenuAction(
+    val label: String,
+    val isDestructive: Boolean = false,
+    val onClick: () -> Unit
+)
+
+/**
+ * One note in the list. Also used by FontAuditPreview.
+ * [menuActions] are the entries of the three-dot menu in the top right corner of the card.
+ * With no entries (the default) the menu button is not shown.
+ *
+ * [onLongClick] is called when the card is pressed and held (the home screen starts the
+ * selection of notes with it). [selected] draws the card as chosen: a border and a check mark.
+ *
+ * [modifier] is applied first. The home screen passes Modifier.animateItem() through it, which
+ * is only possible inside the lazy list / grid scope, so the card itself cannot add it.
+ *
+ * A locked note (see [NoteLocks]) hides its text. While the card has a menu (not selecting),
+ * opening it and every menu entry ask to unlock first.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun NoteCard(
+    note: Note,
+    cardColor: Color,
+    dark: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    menuActions: List<NoteMenuAction> = emptyList(),
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false
+) {
+    val hasMenu = menuActions.isNotEmpty()
+    val shape = MaterialTheme.shapes.extraLarge
+    val context = LocalContext.current
+    val locked = NoteLocks.isLocked(context, note.id)
+
+    fun guarded(action: () -> Unit): () -> Unit =
+        if (locked && hasMenu) ({ NoteLocks.authenticate(context, action) }) else action
+
+    val actions = if (hasMenu) {
+        menuActions.map { it.copy(onClick = guarded(it.onClick)) } + NoteMenuAction(
+            label = if (locked) "Remove lock" else "Lock",
+            onClick = {
+                if (locked) NoteLocks.unlock(context, note.id) else NoteLocks.lock(context, note.id)
+            }
+        )
+    } else {
+        emptyList()
+    }
+
+    // Not Card(onClick = ...): that one has no long press. The clip makes the press ripple round.
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .combinedClickable(
+                onClick = {
+                    if (locked && hasMenu) NoteLocks.open(context, note.id, onClick) else onClick()
+                },
+                onLongClick = onLongClick
+            ),
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = cardColor
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 0.dp
+        ),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+    ) {
+        // fillMaxWidth: the Box is always as wide as the card, not only as wide as the text.
+        // Then the menu button below (TopEnd) stays at the same place for every title length.
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                Text(
+                    NoteLockRules.listTitle(note, locked),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (dark) MaterialTheme.colorScheme.onSurface
+                    else Color(0xFF24243A),
+                    // keeps the title out from under the menu button
+                    modifier = if (hasMenu) Modifier.padding(end = 36.dp) else Modifier,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val preview = if (locked) NoteLockRules.PREVIEW
+                else MarkdownFormat.plainText(getPreviewBody(note))
+                if (preview.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        preview,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (dark) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                        else Color(0xFF454559),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // A small mark on a pinned note
+                    if (note.pinnedAt != null) {
+                        Icon(
+                            PinIcon,
+                            contentDescription = "Pinned",
+                            tint = if (dark) MaterialTheme.colorScheme.primary else Color(0xFF00419C),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    // Only shown where archived notes are mixed with the others (search results)
+                    if (note.archivedAt != null) {
+                        Text(
+                            "Archived",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (dark) MaterialTheme.colorScheme.primary else Color(0xFF00419C)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        formatNoteDate(note.updatedAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (dark) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                        else Color(0xFF626278)
+                    )
+                }
+            }
+
+            if (hasMenu) {
+                NoteOverflowMenu(
+                    actions = actions,
+                    dark = dark,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 12.dp, end = 4.dp)
+                )
+            }
+
+            if (selected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 16.dp, end = 16.dp)
+                )
+            }
+        }
+    }
+}
+
+/** The three-dot button of a note and the popup menu it opens. Every entry of [actions] is one item. */
+@Composable
+private fun NoteOverflowMenu(
+    actions: List<NoteMenuAction>,
+    dark: Boolean,
+    modifier: Modifier = Modifier
+) {
+    // Every note card has its own state, so each menu opens and closes on its own
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = "More options",
+                tint = if (dark) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                else Color(0xFF454559)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            for (action in actions) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            action.label,
+                            color = if (action.isDestructive) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        action.onClick()
+                    }
+                )
+            }
+        }
+    }
+}
