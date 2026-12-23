@@ -4,3 +4,8 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+# Secret keys must never be committed (the public debug.keystore is the only key kept)
+*.jks
+*.p12
+release*.keystore
+keystore.properties

@@ -48,8 +48,29 @@ jobs:
                           print('::error title=Test failed ' + tc.get('classname', '') + '.' + tc.get('name', '') + '::' + msg)
           PY
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      # With the release key in the repository secrets (RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD,
+      # RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD) a signed release APK is built. Without them (pull
+      # requests from forks never get secrets) the debug APK is built, and the release build is only
+      # built to check that it still works.
+      - name: Build APK
+        id: build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          ELNOR_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          ELNOR_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          ELNOR_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export ELNOR_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+            ./gradlew assembleRelease
+            rm -f "$RUNNER_TEMP/release.keystore"
+            echo "apk_dir=release" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew assembleDebug assembleRelease
+            echo "apk_dir=debug" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload test reports
         if: always()
@@ -63,8 +84,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: Elnor-debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Elnor-APK
+          path: app/build/outputs/apk/${{ steps.build.outputs.apk_dir }}/*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -89,7 +110,7 @@ jobs:
       - name: Download the APK of this build
         uses: actions/download-artifact@v4
         with:
-          name: Elnor-debug-APK
+          name: Elnor-APK
           path: apk
 
       - name: Publish the APK as the "latest" release
@@ -101,8 +122,12 @@ jobs:
           apk=$(ls apk/*.apk | head -n 1)
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           size=$(du -h "$apk" | cut -f1)
+          case "$(basename "$apk")" in
+            *release*) kind="Release build (signed)" ;;
+            *) kind="Debug build" ;;
+          esac
           cat > notes.md <<EOF
-          Debug build of Elnor from commit ${GITHUB_SHA::7} (${size}).
+          ${kind} of Elnor from commit ${GITHUB_SHA::7} (${size}).
 
           Download \`$(basename "$apk")\` below, open it on the phone and install it (the phone asks once to allow installing from this source). Needs Android 8.0 or newer.
 
