@@ -3,6 +3,9 @@ name: Build Elnor APK
 on:
   push:
     branches: [main]
+  # Tests and the build also run for every pull request. The release job below only runs for main.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
