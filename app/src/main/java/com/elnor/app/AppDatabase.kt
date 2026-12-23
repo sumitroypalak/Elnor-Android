@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.json.JSONArray
 
 /**
@@ -46,15 +47,25 @@ object ElnorDatabase {
         }
     }
 
-    private fun build(appContext: Context): AppDatabase =
-        Room.databaseBuilder(appContext, AppDatabase::class.java, "elnor_notes_room.db")
+    private fun build(appContext: Context): AppDatabase {
+        val builder = Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                 MIGRATION_6_7, MIGRATION_7_8
             )
             .addCallback(LegacyNotesImport(appContext))
-            .build()
+        // The database is encrypted (see DatabaseEncryption). The passphrase is null only when an old,
+        // ordinary database could not be encrypted yet: it is then opened as before, and the next
+        // start tries again.
+        DatabaseEncryption.prepare(appContext, DATABASE_NAME)?.let { passphrase ->
+            builder.openHelperFactory(SupportOpenHelperFactory(passphrase))
+        }
+        return builder.build()
+    }
 }
+
+/** The file name of the notes database */
+const val DATABASE_NAME = "elnor_notes_room.db"
 
 /**
  * Adds the empty "collections" table, and collectionId to the notes and the tasks. It is empty

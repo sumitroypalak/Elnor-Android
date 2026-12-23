@@ -54,6 +54,9 @@ android {
         release {
             isMinifyEnabled = false
             signingConfigs.findByName("release")?.let { signingConfig = it }
+            // SQLCipher has a native library for every processor type. Phones use these two; x86 is
+            // only for emulators (the debug build keeps all of them), so the release APK stays smaller.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
 
@@ -101,6 +104,11 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // Encrypts the notes database (see DatabaseEncryption.kt). @aar: the library has no dependencies
+    // of its own to resolve, androidx.sqlite is the one Room already uses.
+    implementation("net.zetetic:sqlcipher-android:4.13.0@aar")
+    implementation("androidx.sqlite:sqlite:2.7.0")
 
     testImplementation("junit:junit:4.13.2")
     // Real org.json for local tests (the one inside android.jar only has empty stubs there)
