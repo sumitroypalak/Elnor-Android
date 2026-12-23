@@ -107,7 +107,7 @@ dependencies {
 
     // Encrypts the notes database (see DatabaseEncryption.kt). @aar: the library has no dependencies
     // of its own to resolve, androidx.sqlite is the one Room already uses.
-    implementation("net.zetetic:sqlcipher-android:4.18.0@aar")
+    implementation("net.zetetic:sqlcipher-android:4.13.0@aar")
     implementation("androidx.sqlite:sqlite:2.7.0")
 
     testImplementation("junit:junit:4.13.2")
