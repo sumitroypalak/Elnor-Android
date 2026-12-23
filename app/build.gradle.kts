@@ -5,7 +5,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// The APK file name starts with this: Elnor-debug.apk (instead of app-debug.apk)
+// The APK file name starts with this: Elnor-debug.apk, Elnor-release.apk (instead of app-debug.apk)
 base {
     archivesName.set("Elnor")
 }
@@ -35,11 +35,25 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+
+        // The release key is NOT in the repository (it is secret). CI gives it through the
+        // environment: ELNOR_KEYSTORE_FILE, ELNOR_KEYSTORE_PASSWORD, ELNOR_KEY_ALIAS and
+        // ELNOR_KEY_PASSWORD. Without them the release build is simply not signed.
+        val releaseKeystoreFile = System.getenv("ELNOR_KEYSTORE_FILE")
+        if (!releaseKeystoreFile.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystoreFile)
+                storePassword = System.getenv("ELNOR_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ELNOR_KEY_ALIAS")
+                keyPassword = System.getenv("ELNOR_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
