@@ -21,6 +21,15 @@ authors and is used under its own license.
 The full text of the Apache License 2.0 is in [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) and at
 <https://www.apache.org/licenses/LICENSE-2.0>.
 
+## SQLCipher (database encryption)
+
+| Library | Used for | Authors |
+| --- | --- | --- |
+| SQLCipher for Android (`net.zetetic:sqlcipher-android`, Community Edition) | encrypts the notes database (AES-256) | Zetetic LLC |
+
+SQLCipher is licensed under a BSD-style license, see <https://www.zetetic.net/sqlcipher/license/>. It includes
+SQLite (public domain) and the cryptographic code it is built with (see the SQLCipher license page).
+
 ## Only used to build or test (not in the APK)
 
 - Room compiler and KSP (Kotlin Symbol Processing): Apache License 2.0, run while building.
