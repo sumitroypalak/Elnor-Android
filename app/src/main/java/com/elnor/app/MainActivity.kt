@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 internal const val DEVELOPER_NAME = "Sumit Roy"
 internal const val DEVELOPER_ROLE = "Developer"
 internal const val DEVELOPER_GITHUB = "https://github.com/sumitroypalak"
-internal const val APP_VERSION = "1.0"
+internal val APP_VERSION: String = BuildConfig.VERSION_NAME // single source: versionName in app/build.gradle.kts
 // ----------------------------- Activity & root -----------------------------
 
 // FragmentActivity (a ComponentActivity too) is needed by the system unlock dialog of the app lock

@@ -11,7 +11,7 @@ Write notes, checklists and tasks with Markdown, organize them with tags and col
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 
-[**⬇ Download the APK**](https://github.com/sumitroypalak/Elnor-Android/releases/download/latest/Elnor-release.apk) · [Release page](https://github.com/sumitroypalak/Elnor-Android/releases/tag/latest) · [Report a bug](https://github.com/sumitroypalak/Elnor-Android/issues)
+[**⬇ Download the latest version**](https://github.com/sumitroypalak/Elnor-Android/releases/latest) · [All releases](https://github.com/sumitroypalak/Elnor-Android/releases) · [Report a bug](https://github.com/sumitroypalak/Elnor-Android/issues)
 
 </div>
 
@@ -29,17 +29,19 @@ Write notes, checklists and tasks with Markdown, organize them with tags and col
 
 ## Download and install
 
-1. On your phone, open the **[latest release](https://github.com/sumitroypalak/Elnor-Android/releases/tag/latest)** and download **`Elnor-release.apk`**
-   (direct link: [Elnor-release.apk](https://github.com/sumitroypalak/Elnor-Android/releases/download/latest/Elnor-release.apk)).
+1. On your phone, open the **[latest release](https://github.com/sumitroypalak/Elnor-Android/releases/latest)** and download the **`Elnor-<version>.apk`** file under "Assets".
 2. Open the downloaded file. If Android asks, allow your browser or file manager to **install unknown apps** (Settings > Apps > Special access > Install unknown apps).
 3. Tap **Install**.
 
 Requirements: **Android 8.0 (API 26) or newer.**
 
+Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [Releases page](https://github.com/sumitroypalak/Elnor-Android/releases) for good. Next to each APK there is a `.sha256` file, so you can check that the download is intact.
+
+**Latest build (for testers).** The pre-release called [`latest`](https://github.com/sumitroypalak/Elnor-Android/releases/tag/latest) is rebuilt from the `main` branch after every change. It has the newest features but may be less tested, and it is replaced by the next build, so it has no version number.
+
 **Notes on updates**
 
-- The `latest` release is rebuilt automatically from the `main` branch, so it always holds the newest build. It is marked as a pre-release because Elnor is still young.
-- Every build is signed with the same release key, so a new APK installs over the old one and keeps your notes. If you previously installed a build signed with a different key (for example a debug build), Android refuses to update it: back up your notes (Settings > Backup & restore), uninstall the old app once, install the new one and restore.
+- Every release and every `latest` build is signed with the same release key, so a new APK installs over the old one and keeps your notes. If you previously installed a build signed with a different key (for example a debug build), Android refuses to update it: back up your notes (Settings > Backup & restore), uninstall the old app once, install the new one and restore.
 - Tasks and collections are not part of Backup & restore yet.
 
 ## Features
@@ -139,7 +141,7 @@ All code lives in a single `app` module (`app/src/main/java/com/elnor/app/`). Re
 
 | Workflow | What it does |
 | --- | --- |
-| [`android.yml`](.github/workflows/android.yml) | On every push to `main` and every pull request: unit tests and a build. On `main` it also publishes the signed APK as the `latest` release. |
+| [`android.yml`](.github/workflows/android.yml) | On every push to `main` and every pull request: unit tests and a build. On `main` it also publishes the signed APK as the `latest` pre-release. A version tag such as `v1.0.0` (or a manual run with a version number) publishes a permanent, versioned release. See [RELEASING.md](RELEASING.md). |
 | [`instrumented.yml`](.github/workflows/instrumented.yml) | Runs the instrumented tests (including the database-encryption tests) on an Android 14 emulator. Runs manually and on pull requests that touch the database or the tests. |
 
 ## Contributing
