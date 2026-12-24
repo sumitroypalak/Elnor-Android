@@ -3,10 +3,17 @@ name: Build Elnor APK
 on:
   push:
     branches: [main]
-  # Tests and the build also run for every pull request. The release job below only runs for main.
+    # A tag like v1.0.0 publishes a versioned release (see RELEASING.md)
+    tags: ['v*']
+  # Tests and the build also run for every pull request. The release jobs below never run for them.
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Publish a versioned release, e.g. 1.0.0. Leave empty for a normal build. Run it on main; it must match versionName in app/build.gradle.kts.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -14,10 +21,62 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      # The tag of the versioned release this run publishes (empty for a normal build)
+      tag: ${{ steps.release_tag.outputs.tag }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      # A versioned release comes from a pushed tag (v1.0.0) or from a manual run with "release_version".
+      # Checked before anything is built, so a wrong tag fails in seconds, not after the build.
+      - name: Check the release tag
+        id: release_tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ github.event.inputs.release_version }}
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          tag=""
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          elif [ -n "$INPUT_VERSION" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::A versioned release must be run on the main branch (this run is on $GITHUB_REF_NAME)."
+              exit 1
+            fi
+            tag="v${INPUT_VERSION#v}"
+          fi
+          if [ -n "$tag" ]; then
+            if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::The tag '$tag' is not a version like v1.0.0 or v1.2.0-beta.1."
+              exit 1
+            fi
+            name=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+            if [ "v$name" != "$tag" ]; then
+              echo "::error::The tag is $tag but versionName in app/build.gradle.kts is '$name'. Change versionName (and raise versionCode) in a pull request first."
+              exit 1
+            fi
+            if [ -z "$KEYSTORE_BASE64" ]; then
+              echo "::error::A versioned release must be signed, but the RELEASE_KEYSTORE_BASE64 secret is missing."
+              exit 1
+            fi
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              # Only commits that are on main may be released
+              status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+              if [ "$status" != "identical" ] && [ "$status" != "behind" ]; then
+                echo "::error::The commit of $tag is not on the main branch (compare status: $status)."
+                exit 1
+              fi
+            elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+              echo "::error::The tag $tag already exists. Raise the version for a new release."
+              exit 1
+            fi
+            echo "Releasing $tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -141,3 +200,76 @@ jobs:
             --prerelease \
             --title "Elnor latest build" \
             --notes-file notes.md
+
+  # A versioned release, one per tag (v1.0.0, v1.1.0, ...). Unlike "latest" it is never replaced: the
+  # APK is named with its version (Elnor-1.0.0.apk) and comes with a .sha256 file. It is created as
+  # a normal release (a pre-release only for tags like v1.1.0-beta.1) and becomes the "Latest" one
+  # that the Releases page and the README point to.
+  release-version:
+    needs: build
+    if: needs.build.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    # Only this job may write to the repository
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.build.outputs.tag }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Download the APK of this build
+        uses: actions/download-artifact@v4
+        with:
+          name: Elnor-APK
+          path: apk
+
+      - name: Publish the versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          apk=$(ls apk/*.apk | head -n 1)
+          case "$(basename "$apk")" in
+            *release*) ;;
+            *) echo "::error::The build is not the signed release APK, so it is not published."; exit 1 ;;
+          esac
+          out="Elnor-${version}.apk"
+          cp "$apk" "$out"
+          sha256sum "$out" > "${out}.sha256"
+          sha=$(cut -d' ' -f1 "${out}.sha256")
+          size=$(du -h "$out" | cut -f1)
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # The release was already made by hand on the website (with its own notes): only add the files
+            gh release upload "$TAG" "$out" "${out}.sha256" --clobber
+            exit 0
+          fi
+
+          cat > notes.md <<EOF
+          Elnor ${version}, signed release build from commit ${GITHUB_SHA::7} (${size}).
+
+          Download \`${out}\` below, open it on the phone and install it (the phone asks once to allow installing from this source). Needs Android 8.0 or newer. It installs over an older release signed with the same key and keeps your notes.
+
+          SHA-256: \`${sha}\`
+          Compare it with the downloaded file if the install says the file is damaged.
+          EOF
+
+          args=(--title "Elnor ${version}" --notes-file notes.md --latest)
+          case "$version" in
+            *-*) args=(--title "Elnor ${version}" --notes-file notes.md --prerelease) ;;
+          esac
+          # List the merged pull requests since the previous version, when there is one
+          prev=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v" --jq '.[].ref' \
+            | sed 's#^refs/tags/##' | grep -vx "$TAG" | sort -V | tail -n 1 || true)
+          if [ -n "$prev" ]; then
+            args+=(--generate-notes --notes-start-tag "$prev")
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            args+=(--verify-tag)
+          else
+            args+=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$TAG" "$out" "${out}.sha256" "${args[@]}"
