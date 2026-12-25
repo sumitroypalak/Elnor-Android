@@ -82,6 +82,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 | --- | --- |
 | **No network** | The app does not request the `INTERNET` permission. It cannot upload anything. |
 | **Encrypted notes database** | The Room database is encrypted with [SQLCipher](https://www.zetetic.net/sqlcipher/) (AES-256). A random 32-byte key is generated on first start and wrapped with an AES-256-GCM key kept in the Android Keystore. A database from an older version is migrated automatically and verified (integrity check and row counts) before the old file is erased. |
+| **Encrypted settings** | The recent searches and the list of locked notes are stored encrypted with the same Keystore key, not as plain text in the app's settings. |
 | **App lock** | Fingerprint, face or the phone's own screen-lock PIN (Settings > App lock), immediately, after 1 minute or after 30 minutes. Elnor has no PIN of its own. |
 | **Locked notes** | A single note can be locked: its text is hidden in every list, excluded from search and tags, and opening it asks to unlock first. |
 | **Screen protection** | While the App lock is on or a locked note is shown, screenshots and screen recording are blocked and the Recent Apps preview is blank. |
@@ -92,7 +93,6 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 
 - **Backup and export files are not encrypted.** The `.json` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
 - The App lock relies on the phone's screen lock. Anyone who knows your phone's PIN can open the app.
-- Recent searches and the list of locked-note ids are kept in the app's private settings without extra encryption.
 - Encryption protects the data at rest. It cannot protect against a rooted or compromised phone, or malware running while the app is unlocked.
 - If the Android Keystore key is lost (for example after some system resets or restores), the encrypted database cannot be read. Make regular backups.
 - Elnor has not had an independent security audit.
