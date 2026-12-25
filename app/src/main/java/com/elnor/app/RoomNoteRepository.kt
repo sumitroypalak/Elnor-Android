@@ -21,7 +21,9 @@ class RoomNoteRepository(
     private val dao: NoteDao,
     scope: CoroutineScope,
     private val now: () -> Long = { System.currentTimeMillis() },
-    private val retentionMs: () -> Long = { TRASH_RETENTION_MS }
+    private val retentionMs: () -> Long = { TRASH_RETENTION_MS },
+    /** Called after notes were deleted for good: their photos can go too (see [NoteImages.cleanUpInBackground]). */
+    private val onNotesRemoved: () -> Unit = {}
 ) : NoteRepository {
 
     private val _notesLoaded = MutableStateFlow(false)
@@ -136,17 +138,19 @@ class RoomNoteRepository(
 
     override suspend fun deletePermanently(id: Long) {
         dao.deleteById(id)
+        onNotesRemoved()
     }
 
     override suspend fun emptyTrash() {
         dao.deleteAllTrashed()
+        onNotesRemoved()
     }
 
     // A note is expired when now - deletedAt >= the chosen time (7, 30 or 90 days), that is
     // deletedAt <= now - that time. If the phone's clock goes backwards, the cutoff moves back too,
     // so nothing is removed early.
     override suspend fun purgeExpiredTrash(): Int =
-        dao.deleteTrashedUpTo(now() - retentionMs())
+        dao.deleteTrashedUpTo(now() - retentionMs()).also { if (it > 0) onNotesRemoved() }
 
     override suspend fun exportAll(): List<Note> =
         dao.getEverything().map { it.toNote() }
@@ -181,7 +185,8 @@ class RoomNoteRepository(
                 database.noteDao(),
                 ApplicationScope.scope,
                 // The saved choice of Settings > Trash, read at the moment the Trash is cleaned
-                retentionMs = { loadTrashRetention(appContext).millis }
+                retentionMs = { loadTrashRetention(appContext).millis },
+                onNotesRemoved = { NoteImages.cleanUpInBackground(appContext) }
             )
         }
     }

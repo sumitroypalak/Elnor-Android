@@ -39,8 +39,15 @@ internal object DatabaseKey {
      *    Only right when no encrypted data depends on it. Otherwise [KeyLostException] is thrown.
      * Returns null when there is no key and [mayCreate] is false.
      */
+    fun passphrase(context: Context, mayCreate: Boolean, replaceIfLost: Boolean = false): ByteArray? =
+        rawKey(context, mayCreate, replaceIfLost)?.let { DbFormat.rawKeyPassphrase(it) }
+
+    /**
+     * The 32 key bytes themselves. Other keys of the app (for example the one of the note photos,
+     * see [ImageCrypto]) are derived from them, so there is only one secret to protect.
+     */
     @Synchronized
-    fun passphrase(context: Context, mayCreate: Boolean, replaceIfLost: Boolean = false): ByteArray? {
+    fun rawKey(context: Context, mayCreate: Boolean, replaceIfLost: Boolean = false): ByteArray? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
         val stored = prefs.getString(PREF_WRAPPED, null)
         var key: ByteArray? = null
@@ -60,7 +67,7 @@ internal object DatabaseKey {
             }
             key = fresh
         }
-        return DbFormat.rawKeyPassphrase(key)
+        return key
     }
 
     private fun wrappingKey(): SecretKey {

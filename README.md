@@ -51,6 +51,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Markdown formatting** with buttons above the keyboard: bold, headings, bullet and numbered lists. The formatting is plain text in the note (`**bold**`, `# Heading`, `- item`), so a note opens fine in any Markdown app.
 - **Checklists** (`- [ ] milk`, `- [x] eggs`). Tap the boxes in the preview to tick items; the change is saved at once.
 - **Links between notes:** write `[[Name of a note]]` or pick a note from a list. Tap the link to open it, or create the note if it does not exist yet.
+- **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Backup & restore, Share, Print or the Markdown export yet.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
 - **Find in note** with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
@@ -83,6 +84,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 | **No network** | The app does not request the `INTERNET` permission. It cannot upload anything. |
 | **Encrypted notes database** | The Room database is encrypted with [SQLCipher](https://www.zetetic.net/sqlcipher/) (AES-256). A random 32-byte key is generated on first start and wrapped with an AES-256-GCM key kept in the Android Keystore. A database from an older version is migrated automatically and verified (integrity check and row counts) before the old file is erased. |
 | **Encrypted settings** | The recent searches and the list of locked notes are stored encrypted with the same Keystore key, not as plain text in the app's settings. |
+| **Encrypted photos** | Every photo of a note is a separate file encrypted with AES-256-GCM. Its key is derived from the database key, so it is protected by the Android Keystore too. The location data of a photo is removed when it is added. |
 | **App lock** | Fingerprint, face or the phone's own screen-lock PIN (Settings > App lock), immediately, after 1 minute or after 30 minutes. Elnor has no PIN of its own. |
 | **Locked notes** | A single note can be locked: its text is hidden in every list, excluded from search and tags, and opening it asks to unlock first. |
 | **Screen protection** | While the App lock is on or a locked note is shown, screenshots and screen recording are blocked and the Recent Apps preview is blank. |
@@ -91,6 +93,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 
 **Limitations you should know about**
 
+- Photos are not part of Backup & restore: restoring on a new phone brings back the text of the notes, not their photos.
 - **Backup and export files are not encrypted.** The `.json` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
 - The App lock relies on the phone's screen lock. Anyone who knows your phone's PIN can open the app.
 - Encryption protects the data at rest. It cannot protect against a rooted or compromised phone, or malware running while the app is unlocked.

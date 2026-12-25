@@ -88,5 +88,8 @@ class ElnorApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // Photos of notes that were deleted for good while the app was closed, and files that were
+        // left behind: removed in the background
+        NoteImages.cleanUpInBackground(this)
     }
 }

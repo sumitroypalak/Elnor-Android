@@ -21,16 +21,18 @@ import org.json.JSONArray
  * Version 7: adds remindAt to the tasks (task reminders).
  * Version 8: adds the "collections" table and collectionId to the notes and the tasks (the
  * Collections tab, see CollectionEntity).
+ * Version 9: adds the "note_images" table (photos in notes, see NoteImageEntity).
  */
 @Database(
-    entities = [NoteEntity::class, TaskEntity::class, CollectionEntity::class],
-    version = 8,
+    entities = [NoteEntity::class, TaskEntity::class, CollectionEntity::class, NoteImageEntity::class],
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun taskDao(): TaskDao
     abstract fun collectionDao(): CollectionDao
+    abstract fun noteImageDao(): NoteImageDao
 }
 
 /**
@@ -51,7 +53,7 @@ object ElnorDatabase {
         val builder = Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                MIGRATION_6_7, MIGRATION_7_8
+                MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9
             )
             .addCallback(LegacyNotesImport(appContext))
         // The database is encrypted (see DatabaseEncryption). The passphrase is null only when an old,
@@ -66,6 +68,23 @@ object ElnorDatabase {
 
 /** The file name of the notes database */
 const val DATABASE_NAME = "elnor_notes_room.db"
+
+/**
+ * Adds the empty "note_images" table. Nothing else is touched, so no note has a photo after the
+ * update. The column definitions must match NoteImageEntity exactly, or Room refuses to open the
+ * database.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS note_images (" +
+                "noteId INTEGER NOT NULL, " +
+                "imageId TEXT NOT NULL, " +
+                "addedAt INTEGER NOT NULL, " +
+                "PRIMARY KEY(noteId, imageId))"
+        )
+    }
+}
 
 /**
  * Adds the empty "collections" table, and collectionId to the notes and the tasks. It is empty

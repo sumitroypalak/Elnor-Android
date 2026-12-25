@@ -49,7 +49,8 @@ internal fun EditorTopBar(
     onFind: () -> Unit,
     onTogglePreview: () -> Unit,
     onTogglePin: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onAddPhoto: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -120,8 +121,8 @@ internal fun EditorTopBar(
             }
             // The title and the text that are on the screen now (also if not saved yet)
             val copyText = noteTextForCopy(title, bodyText)
-            // One three-dot menu: Copy, Share, Save as a file, and Delete
-            if (copyText.isNotEmpty() || canDelete) {
+            // One three-dot menu: Add photo, Copy, Share, Save as a file, and Delete
+            run {
                 Box {
                     IconButton(onClick = { moreMenuOpen = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "More options")
@@ -130,6 +131,13 @@ internal fun EditorTopBar(
                         expanded = moreMenuOpen,
                         onDismissRequest = { moreMenuOpen = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Add photo") },
+                            onClick = {
+                                moreMenuOpen = false
+                                onAddPhoto()
+                            }
+                        )
                         if (copyText.isNotEmpty()) {
                             DropdownMenuItem(
                                 text = { Text("Copy text") },
@@ -178,7 +186,7 @@ internal fun EditorTopBar(
                                 )
                             }
                         }
-                        if (copyText.isNotEmpty() && canDelete) HorizontalDivider()
+                        if (canDelete) HorizontalDivider()
                         if (canDelete) {
                             DropdownMenuItem(
                                 text = {
