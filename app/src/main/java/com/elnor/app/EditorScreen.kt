@@ -363,6 +363,17 @@ fun EditorScreen(
     // covered while the note is not unlocked (Elnor was away, or it was locked while open).
     val openNoteId by viewModel.openNoteId.collectAsState()
     val pageNoteId = note?.id ?: openNoteId
+
+    // The photos of this note. They live apart from the text (see NoteImages). The ViewModel is told
+    // how many there were when the page opened (not a change), and later when one is added or removed.
+    val photoIds = rememberNoteImageIds(pageNoteId)
+    LaunchedEffect(photoIds != null, openNoteId) {
+        photoIds?.let { viewModel.imagesLoaded(it.size) }
+    }
+    val photoAdder = rememberPhotoAdder(pageNoteId) { count -> viewModel.imagesChanged(count) }
+    var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val photoScope = rememberCoroutineScope()
+
     if (pageNoteId != null && NoteLocks.isLocked(context, pageNoteId)) {
         SecureWhileShown()
         if (!NoteLocks.isOpen(pageNoteId)) {
@@ -406,7 +417,8 @@ fun EditorScreen(
                 onFind = { findOpen = true },
                 onTogglePreview = { togglePreview() },
                 onTogglePin = { togglePin() },
-                onDelete = { deleteAndClose() }
+                onDelete = { deleteAndClose() },
+                onAddPhoto = { photoAdder.open() }
             )
         }
     ) { padding ->
@@ -483,7 +495,10 @@ fun EditorScreen(
                         bodyValue = TextFieldValue(newText, selection)
                         viewModel.onBodyChange(newText, selection.start, selection.end)
                     }
-                }
+                },
+                imageIds = photoIds.orEmpty(),
+                compactHeight = compactHeight,
+                onOpenImage = { viewerIndex = it }
             )
 
             Spacer(Modifier.height(8.dp))
@@ -503,9 +518,25 @@ fun EditorScreen(
                 onChecklist = { applyFormat(MarkdownFormat::toggleChecklist) },
                 onNoteLink = if (linkHost != null) ({ linkPickerOpen = true }) else null,
                 activeNoteLink = activeNoteLink,
-                onGoToNote = { activeNoteLink?.let { openNoteLink?.invoke(it.name) } }
+                onGoToNote = { activeNoteLink?.let { openNoteLink?.invoke(it.name) } },
+                onAddPhoto = { photoAdder.open() }
             )
         }
+    }
+
+    val viewing = viewerIndex
+    if (viewing != null && pageNoteId != null) {
+        PhotoViewer(
+            imageIds = photoIds.orEmpty(),
+            startIndex = viewing,
+            onRemove = { imageId ->
+                photoScope.launch {
+                    val left = NoteImages.remove(context, pageNoteId, imageId)
+                    viewModel.imagesChanged(left)
+                }
+            },
+            onDismiss = { viewerIndex = null }
+        )
     }
 
     if (linkPickerOpen && linkHost != null) {

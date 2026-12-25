@@ -82,6 +82,22 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Lets the camera app write the picture of "Add photo > Take photo" into Elnor's cache folder
+            (see file_paths.xml). Not exported: only the app that gets the address, for that one
+            picture, can use it. The picture is made smaller and encrypted at once, and the plain
+            file is deleted.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- The alarm of a task reminder goes off here. Only Elnor's own alarms reach it. -->
         <receiver
             android:name=".TaskReminderReceiver"

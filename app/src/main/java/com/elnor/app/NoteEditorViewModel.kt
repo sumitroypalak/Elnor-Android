@@ -104,7 +104,19 @@ class NoteEditorViewModel(
          * uses it to tell which id goes to the Trash. Only written on the main thread.
          */
         @Volatile var lastQueuedHasText: Boolean = false
-    )
+    ) {
+        /**
+         * How many photos the note has (they live apart from the text, see [NoteImages]). A note with
+         * photos is not blank, even without any text. Written on the main thread, read by the saves.
+         */
+        @Volatile var imageCount: Int = 0
+
+        /** The [imageCount] at the last save. A different count is a change (the note is touched). */
+        @Volatile var savedImageCount: Int = 0
+
+        /** True once [imageCount] is known (the page told how many photos the note already had). */
+        var imagesKnown: Boolean = false
+    }
 
     private sealed interface Command {
         /** [fromPause] = true: saved after a typing pause, so a blank text never goes to the Trash. */
@@ -279,7 +291,7 @@ class NoteEditorViewModel(
 
     /** Puts a save in the queue and remembers if it has text (see [Session.lastQueuedHasText]). */
     private fun enqueueSave(session: Session, title: String, body: String, fromPause: Boolean = false) {
-        session.lastQueuedHasText = title.isNotBlank() || body.isNotBlank()
+        session.lastQueuedHasText = title.isNotBlank() || body.isNotBlank() || session.imageCount > 0
         commands.trySend(Command.Save(session, title, body, fromPause))
     }
 
@@ -326,6 +338,31 @@ class NoteEditorViewModel(
     private fun clearHistory() {
         history = EditHistory(EditSnapshot("", ""), now)
         refreshHistoryFlags()
+    }
+
+    /**
+     * The page tells how many photos the note already had when it was opened. Nothing is saved: it is
+     * not a change. Only the first call counts (later counts come from [imagesChanged]).
+     */
+    fun imagesLoaded(count: Int) {
+        val current = session ?: return
+        if (current.imagesKnown) return
+        current.imagesKnown = true
+        current.imageCount = count
+        current.savedImageCount = count
+    }
+
+    /**
+     * A photo was added or taken out: [count] is how many the note has now. The note is saved at once
+     * (a new note that has no text yet is stored too, so its photos belong to a real note). Like a
+     * pause-save it never moves a note to the Trash.
+     */
+    fun imagesChanged(count: Int) {
+        val current = session ?: return
+        current.imagesKnown = true
+        current.imageCount = count
+        cancelAutoSave()
+        enqueueSave(current, draftTitle, draftBody, fromPause = true)
     }
 
     /**
@@ -452,7 +489,7 @@ class NoteEditorViewModel(
         val id = session.id
 
         // Nothing written: a blank note is not worth saving ...
-        if (title.isBlank() && body.isBlank()) {
+        if (title.isBlank() && body.isBlank() && session.imageCount == 0) {
             // A pause-save leaves an emptied note alone (the user may still be typing)
             if (id != null && trashWhenBlank) {
                 // ... and an existing note that was emptied leaves the list. It goes to the
@@ -484,13 +521,17 @@ class NoteEditorViewModel(
             session.id = newId
             session.savedTitle = title
             session.savedBody = body
+            session.savedImageCount = session.imageCount
             publishHasSavedNote(session, true)
             publishLastSavedAt(session, savedAt)
             publishDraftNoteId(session, newId)
             return
         }
 
-        if (title == session.savedTitle && body == session.savedBody) return // nothing changed
+        val photos = session.imageCount
+        if (title == session.savedTitle && body == session.savedBody && photos == session.savedImageCount) {
+            return // nothing changed
+        }
 
         val savedAt = now()
         val changed = Note(id = id, title = title, body = body, updatedAt = savedAt)
@@ -501,6 +542,7 @@ class NoteEditorViewModel(
         }
         session.savedTitle = title
         session.savedBody = body
+        session.savedImageCount = photos
         publishLastSavedAt(session, savedAt)
     }
 

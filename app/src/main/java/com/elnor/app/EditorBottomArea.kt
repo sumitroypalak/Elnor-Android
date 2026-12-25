@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +53,9 @@ internal fun ColumnScope.EditorBottomArea(
     onNoteLink: (() -> Unit)?,
     /** The link to another note the cursor is in, or null. */
     activeNoteLink: NoteLinkSpan?,
-    onGoToNote: () -> Unit
+    onGoToNote: () -> Unit,
+    /** The "Add photo" button left of the count. */
+    onAddPhoto: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -141,12 +146,24 @@ internal fun ColumnScope.EditorBottomArea(
 
     // Word and character count, just above the keyboard (in the row of the buttons
     // instead, while they are shown on a phone held sideways)
-    if (!(compactHeight && bodyFocused)) Text(
-        statsText,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+    if (!(compactHeight && bodyFocused)) Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
-    )
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onAddPhoto, modifier = Modifier.size(40.dp)) {
+            Icon(
+                PhotoIcon,
+                contentDescription = "Add photo",
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+            )
+        }
+        Text(
+            statsText,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+            modifier = Modifier.padding(start = 4.dp, end = 12.dp)
+        )
+    }
 }

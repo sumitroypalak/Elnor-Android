@@ -397,6 +397,8 @@ fun ElnorApp(
                         if (NoteLocks.isLocked(context, note.id)) {
                             NoteLocks.keepLocked(context, listOf(copyId))
                         }
+                        // The copy shows the same photos
+                        ApplicationScope.scope.launch { NoteImages.copyAll(context, note.id, copyId) }
                     }
                 )
             },

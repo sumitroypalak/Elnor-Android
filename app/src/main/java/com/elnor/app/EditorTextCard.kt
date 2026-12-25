@@ -57,7 +57,11 @@ internal fun ColumnScope.EditorTextCard(
     onOpenLink: (LinkSpan) -> Unit,
     onToggleCheck: (lineIndex: Int) -> Unit,
     /** null: note links are not followed on this page (they are shown as normal text). */
-    onOpenNoteLink: ((name: String) -> Unit)?
+    onOpenNoteLink: ((name: String) -> Unit)?,
+    /** The photos of the note (see [NoteImages]), shown as a row of small pictures under the title. */
+    imageIds: List<String> = emptyList(),
+    compactHeight: Boolean = false,
+    onOpenImage: (Int) -> Unit = {}
 ) {
     val fieldColors = TextFieldDefaults.colors(
         focusedContainerColor = Color.Transparent,
@@ -133,6 +137,11 @@ internal fun ColumnScope.EditorTextCard(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 )
+            }
+
+            // The photos of the note, in the editor and in the preview
+            if (imageIds.isNotEmpty()) {
+                NoteImagesRow(imageIds = imageIds, compact = compactHeight, onOpen = onOpenImage)
             }
 
             if (previewMode) {
