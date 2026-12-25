@@ -79,14 +79,15 @@ internal object DatabaseKey {
         return generator.generateKey()
     }
 
-    private fun wrap(plain: ByteArray): String {
+    /** Also used by [SealedPrefs] for small private texts, so all of them share the one Keystore key. */
+    internal fun wrap(plain: ByteArray): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, wrappingKey())
         val bytes = cipher.iv + cipher.doFinal(plain)
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
-    private fun unwrap(stored: String): ByteArray {
+    internal fun unwrap(stored: String): ByteArray {
         val bytes = Base64.decode(stored, Base64.NO_WRAP)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(GCM_TAG_BITS, bytes, 0, GCM_IV_BYTES))

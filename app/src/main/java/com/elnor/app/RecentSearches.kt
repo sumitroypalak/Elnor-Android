@@ -1,6 +1,7 @@
 package com.elnor.app
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -71,19 +72,32 @@ object RecentSearches {
 
 // Same file as the other small settings (font size, theme)
 private const val RECENT_SETTINGS_FILE = "elnor_settings"
-private const val KEY_RECENT_SEARCHES = "recent_searches"
+private const val KEY_RECENT_SEARCHES = "recent_searches" // plain text, older versions only
+private const val KEY_RECENT_SEARCHES_SEALED = "recent_searches_sealed"
 
-internal fun loadRecentSearches(context: Context): List<String> =
-    RecentSearches.fromJson(
-        context.applicationContext
-            .getSharedPreferences(RECENT_SETTINGS_FILE, Context.MODE_PRIVATE)
-            .getString(KEY_RECENT_SEARCHES, null)
-    )
+private fun recentSettings(context: Context): SharedPreferences =
+    context.applicationContext.getSharedPreferences(RECENT_SETTINGS_FILE, Context.MODE_PRIVATE)
 
-internal fun saveRecentSearches(context: Context, items: List<String>) {
-    context.applicationContext
-        .getSharedPreferences(RECENT_SETTINGS_FILE, Context.MODE_PRIVATE)
-        .edit()
-        .putString(KEY_RECENT_SEARCHES, RecentSearches.toJson(items))
-        .apply()
+internal fun loadRecentSearches(context: Context): List<String> = loadRecentSearches(recentSettings(context))
+
+/** The list is saved encrypted (see [SealedPrefs]): what someone searched for is private. */
+internal fun loadRecentSearches(prefs: SharedPreferences): List<String> {
+    val sealed = prefs.getString(KEY_RECENT_SEARCHES_SEALED, null)
+    if (sealed != null) return RecentSearches.fromJson(SealedPrefs.open(sealed))
+    // Older versions kept the list as plain text: read it once, seal it, remove the plain copy
+    val old = prefs.getString(KEY_RECENT_SEARCHES, null) ?: return emptyList()
+    val items = RecentSearches.fromJson(old)
+    saveRecentSearches(prefs, items)
+    return items
+}
+
+internal fun saveRecentSearches(context: Context, items: List<String>) =
+    saveRecentSearches(recentSettings(context), items)
+
+internal fun saveRecentSearches(prefs: SharedPreferences, items: List<String>) {
+    // Only a convenience: a list that cannot be encrypted is not saved at all
+    val sealed = if (items.isEmpty()) null else SealedPrefs.seal(RecentSearches.toJson(items))
+    val edit = prefs.edit().remove(KEY_RECENT_SEARCHES) // never leave a plain copy
+    if (sealed != null) edit.putString(KEY_RECENT_SEARCHES_SEALED, sealed) else edit.remove(KEY_RECENT_SEARCHES_SEALED)
+    edit.apply()
 }

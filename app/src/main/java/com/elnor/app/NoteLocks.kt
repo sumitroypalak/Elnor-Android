@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * Locks of single notes: only the ids of the locked notes are saved. The database and the notes are
+ * Locks of single notes: only the ids of the locked notes are saved (encrypted, see
+ * [LockedIdsStore]). The database and the notes are
  * not changed (a backup only marks the locked ones). Unlocking asks the phone itself (see
  * [AppLockAuth]).
  *
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.update
 object NoteLocks {
 
     private const val FILE = "elnor_note_locks"
-    private const val KEY = "locked_ids"
 
     /** Null until the first change. A change redraws the cards that read it. */
     private val changed = mutableStateOf<Set<String>?>(null)
@@ -40,8 +40,15 @@ object NoteLocks {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    private fun ids(context: Context): Set<String> =
-        changed.value ?: prefs(context).getStringSet(KEY, null)?.toSet().orEmpty()
+    /** Read from the (encrypted) storage once: the cards ask for it on every redraw. */
+    @Volatile
+    private var cached: Set<String>? = null
+
+    /** The locked ids, or null when the saved list cannot be read right now (not cached: tried again next time). */
+    private fun idsOrNull(context: Context): Set<String>? =
+        changed.value ?: cached ?: LockedIdsStore.load(prefs(context))?.also { cached = it }
+
+    private fun ids(context: Context): Set<String> = idsOrNull(context).orEmpty()
 
     fun lockedIds(context: Context): Set<Long> =
         ids(context).mapNotNullTo(HashSet()) { it.toLongOrNull() }
@@ -53,8 +60,11 @@ object NoteLocks {
     @Synchronized
     private fun setLocked(context: Context, noteIds: Collection<Long>, locked: Boolean) {
         val changedIds = noteIds.map { it.toString() }.toSet()
-        val next = if (locked) ids(context) + changedIds else ids(context) - changedIds
-        prefs(context).edit().putStringSet(KEY, next).apply()
+        // Never save over a list that could not be read: the old locks would be lost for good
+        val current = idsOrNull(context) ?: return toast(context, "Cannot read the note locks right now. Try again later")
+        val next = if (locked) current + changedIds else current - changedIds
+        LockedIdsStore.save(prefs(context), next)
+        cached = next
         changed.value = next
     }
 
