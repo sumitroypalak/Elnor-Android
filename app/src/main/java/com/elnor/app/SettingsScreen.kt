@@ -354,10 +354,6 @@ fun SettingsScreen(
                 )
             }
 
-            // ---- Voice typing ----
-            SectionLabel("Voice typing")
-            VoiceTypingSettings()
-
             // ---- Data ----
             SectionLabel("Data")
             Card(
@@ -653,91 +649,6 @@ private fun FontSizeDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
-}
-
-/**
- * "Voice typing language": the language the microphone button of the note page listens for. It is
- * saved at once and used the next time the button is pressed, so nothing outside this card needs it.
- */
-@Composable
-private fun VoiceTypingSettings() {
-    val context = LocalContext.current
-    var language by remember { mutableStateOf(loadVoiceLanguage(context)) }
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { showDialog = true }
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
-            Text(
-                "Voice typing language",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                language.label(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "The microphone button on a note page. The phone's voice service recognizes the speech.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-            )
-        }
-    }
-
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("Voice typing language", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(modifier = Modifier.selectableGroup()) {
-                    for (choice in VoiceLanguage.entries) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = choice == language,
-                                    onClick = {
-                                        showDialog = false
-                                        language = choice
-                                        saveVoiceLanguage(context, choice)
-                                    },
-                                    role = Role.RadioButton
-                                )
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // onClick = null: the whole row is the button (better for screen readers)
-                            RadioButton(selected = choice == language, onClick = null)
-                            Spacer(Modifier.width(16.dp))
-                            Text(
-                                choice.label(),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("Cancel") }
-            }
-        )
-    }
 }
 
 @Composable
