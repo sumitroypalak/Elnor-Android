@@ -10,6 +10,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!--
+        Voice typing asks the phone's own voice typing screen for the spoken words (see
+        VoiceTyping.kt). Android 11 and newer only let an app start a screen it can "see", so the
+        question is listed here. This gives no permission: no microphone, no internet.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
+    <!--
         allowBackup is off on purpose: otherwise the notes database would be copied to Google
         cloud backup / adb backup, where the App lock does not protect it. Elnor has its own
         backup file (Settings > Backup & restore) for moving notes between phones.

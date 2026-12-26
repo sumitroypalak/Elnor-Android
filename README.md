@@ -19,7 +19,7 @@ Write notes, checklists and tasks with Markdown, organize them with tags and col
 
 ## Highlights
 
-- **Private by design.** The app has no internet permission, so your notes never leave the phone unless you export them yourself.
+- **Private by design.** The app has no internet permission, so your notes never leave the phone unless you export them yourself (the one thing to know: the phone's speech service behind the optional voice typing button, see Limitations).
 - **Encrypted database.** Notes are stored in a SQLCipher (AES-256) database. The key is generated on the device and protected by the Android Keystore.
 - **App lock and locked notes.** Unlock with fingerprint, face or the phone's screen-lock PIN. Single notes can be locked on top of that.
 - **Real Markdown.** Bold, headings, lists, checklists with tappable boxes, a reading preview, `[[links between notes]]` and `#tags`.
@@ -52,6 +52,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Checklists** (`- [ ] milk`, `- [x] eggs`). Tap the boxes in the preview to tick items; the change is saved at once.
 - **Links between notes:** write `[[Name of a note]]` or pick a note from a list. Tap the link to open it, or create the note if it does not exist yet.
 - **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Backup & restore, Share, Print or the Markdown export yet.
+- **Voice typing:** tap the microphone button under the note (or the three-dot menu > "Voice typing"), speak, and the words are typed at the cursor (a selected text is replaced). Bengali and English work; pick the language in Settings > Voice typing, or leave it on the phone's language. Elnor does not record anything itself: it asks the phone's own voice typing screen for the text, so it needs no microphone permission. Recording an audio voice note is not included.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
 - **Find in note** with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
@@ -93,6 +94,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 
 **Limitations you should know about**
 
+- **Voice typing is done by the phone's speech service, not by Elnor.** Elnor itself cannot use the internet, but the service your phone uses (usually Google's) may send the sound to its servers unless offline recognition for your language is installed. Elnor asks for offline recognition first and never stores the sound. If you do not want this, do not use the microphone button.
 - Photos are not part of Backup & restore: restoring on a new phone brings back the text of the notes, not their photos.
 - **Backup and export files are not encrypted.** The `.json` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
 - The App lock relies on the phone's screen lock. Anyone who knows your phone's PIN can open the app.
