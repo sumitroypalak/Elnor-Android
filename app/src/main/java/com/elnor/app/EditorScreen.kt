@@ -371,6 +371,12 @@ fun EditorScreen(
         photoIds?.let { viewModel.imagesLoaded(it.size) }
     }
     val photoAdder = rememberPhotoAdder(pageNoteId) { count -> viewModel.imagesChanged(count) }
+    // Voice typing: the spoken words are typed at the cursor, like the formatting buttons do. The
+    // preview has no text field, so the page goes back to the editor first.
+    val voiceTyping = rememberVoiceTyping(
+        beforeStart = { previewMode = false },
+        onText = { spoken -> applyFormat { text, selStart, selEnd -> VoiceText.insert(text, selStart, selEnd, spoken) } }
+    )
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoScope = rememberCoroutineScope()
 
@@ -418,7 +424,8 @@ fun EditorScreen(
                 onTogglePreview = { togglePreview() },
                 onTogglePin = { togglePin() },
                 onDelete = { deleteAndClose() },
-                onAddPhoto = { photoAdder.open() }
+                onAddPhoto = { photoAdder.open() },
+                onVoiceTyping = { voiceTyping.start() }
             )
         }
     ) { padding ->
@@ -519,7 +526,8 @@ fun EditorScreen(
                 onNoteLink = if (linkHost != null) ({ linkPickerOpen = true }) else null,
                 activeNoteLink = activeNoteLink,
                 onGoToNote = { activeNoteLink?.let { openNoteLink?.invoke(it.name) } },
-                onAddPhoto = { photoAdder.open() }
+                onAddPhoto = { photoAdder.open() },
+                onVoiceTyping = { voiceTyping.start() }
             )
         }
     }
