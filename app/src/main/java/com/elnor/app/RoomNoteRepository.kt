@@ -22,7 +22,7 @@ class RoomNoteRepository(
     scope: CoroutineScope,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val retentionMs: () -> Long = { TRASH_RETENTION_MS },
-    /** Called after notes were deleted for good: their photos can go too (see [NoteImages.cleanUpInBackground]). */
+    /** Called after notes were deleted for good: their photos and voice notes can go too (see [NoteImages.cleanUpInBackground]). */
     private val onNotesRemoved: () -> Unit = {}
 ) : NoteRepository {
 
@@ -186,7 +186,10 @@ class RoomNoteRepository(
                 ApplicationScope.scope,
                 // The saved choice of Settings > Trash, read at the moment the Trash is cleaned
                 retentionMs = { loadTrashRetention(appContext).millis },
-                onNotesRemoved = { NoteImages.cleanUpInBackground(appContext) }
+                onNotesRemoved = {
+                    NoteImages.cleanUpInBackground(appContext)
+                    NoteAudios.cleanUpInBackground(appContext)
+                }
             )
         }
     }

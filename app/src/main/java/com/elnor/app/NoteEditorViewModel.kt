@@ -116,6 +116,18 @@ class NoteEditorViewModel(
 
         /** True once [imageCount] is known (the page told how many photos the note already had). */
         var imagesKnown: Boolean = false
+
+        /** The same for voice notes (see [NoteAudios]): a note with voice notes is not blank either. */
+        @Volatile var audioCount: Int = 0
+
+        /** The [audioCount] at the last save. */
+        @Volatile var savedAudioCount: Int = 0
+
+        /** True once [audioCount] is known (the page told how many voice notes the note already had). */
+        var audiosKnown: Boolean = false
+
+        /** Photos and voice notes together: what makes a note without text still a real note. */
+        val attachmentCount: Int get() = imageCount + audioCount
     }
 
     private sealed interface Command {
@@ -291,7 +303,7 @@ class NoteEditorViewModel(
 
     /** Puts a save in the queue and remembers if it has text (see [Session.lastQueuedHasText]). */
     private fun enqueueSave(session: Session, title: String, body: String, fromPause: Boolean = false) {
-        session.lastQueuedHasText = title.isNotBlank() || body.isNotBlank() || session.imageCount > 0
+        session.lastQueuedHasText = title.isNotBlank() || body.isNotBlank() || session.attachmentCount > 0
         commands.trySend(Command.Save(session, title, body, fromPause))
     }
 
@@ -361,6 +373,26 @@ class NoteEditorViewModel(
         val current = session ?: return
         current.imagesKnown = true
         current.imageCount = count
+        cancelAutoSave()
+        enqueueSave(current, draftTitle, draftBody, fromPause = true)
+    }
+
+    /**
+     * The page tells how many voice notes the note has, every time that number is read from the
+     * database (see [NoteAudios.observe]). The first number is the starting count and not a change.
+     * A later, different number (a recording was added or taken out, also one that finished just
+     * as the page was recreated) is a change: the note is saved at once, like [imagesChanged].
+     */
+    fun audiosObserved(count: Int) {
+        val current = session ?: return
+        if (!current.audiosKnown) {
+            current.audiosKnown = true
+            current.audioCount = count
+            current.savedAudioCount = count
+            return
+        }
+        if (current.audioCount == count) return
+        current.audioCount = count
         cancelAutoSave()
         enqueueSave(current, draftTitle, draftBody, fromPause = true)
     }
@@ -489,7 +521,7 @@ class NoteEditorViewModel(
         val id = session.id
 
         // Nothing written: a blank note is not worth saving ...
-        if (title.isBlank() && body.isBlank() && session.imageCount == 0) {
+        if (title.isBlank() && body.isBlank() && session.attachmentCount == 0) {
             // A pause-save leaves an emptied note alone (the user may still be typing)
             if (id != null && trashWhenBlank) {
                 // ... and an existing note that was emptied leaves the list. It goes to the
@@ -522,6 +554,7 @@ class NoteEditorViewModel(
             session.savedTitle = title
             session.savedBody = body
             session.savedImageCount = session.imageCount
+            session.savedAudioCount = session.audioCount
             publishHasSavedNote(session, true)
             publishLastSavedAt(session, savedAt)
             publishDraftNoteId(session, newId)
@@ -529,7 +562,10 @@ class NoteEditorViewModel(
         }
 
         val photos = session.imageCount
-        if (title == session.savedTitle && body == session.savedBody && photos == session.savedImageCount) {
+        val voiceNotes = session.audioCount
+        if (title == session.savedTitle && body == session.savedBody &&
+            photos == session.savedImageCount && voiceNotes == session.savedAudioCount
+        ) {
             return // nothing changed
         }
 
@@ -543,6 +579,7 @@ class NoteEditorViewModel(
         session.savedTitle = title
         session.savedBody = body
         session.savedImageCount = photos
+        session.savedAudioCount = voiceNotes
         publishLastSavedAt(session, savedAt)
     }
 

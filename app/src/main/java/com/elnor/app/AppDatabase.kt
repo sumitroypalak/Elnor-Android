@@ -22,10 +22,14 @@ import org.json.JSONArray
  * Version 8: adds the "collections" table and collectionId to the notes and the tasks (the
  * Collections tab, see CollectionEntity).
  * Version 9: adds the "note_images" table (photos in notes, see NoteImageEntity).
+ * Version 10: adds the "note_audios" table (voice notes in notes, see NoteAudioEntity).
  */
 @Database(
-    entities = [NoteEntity::class, TaskEntity::class, CollectionEntity::class, NoteImageEntity::class],
-    version = 9,
+    entities = [
+        NoteEntity::class, TaskEntity::class, CollectionEntity::class, NoteImageEntity::class,
+        NoteAudioEntity::class
+    ],
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun collectionDao(): CollectionDao
     abstract fun noteImageDao(): NoteImageDao
+    abstract fun noteAudioDao(): NoteAudioDao
 }
 
 /**
@@ -53,7 +58,7 @@ object ElnorDatabase {
         val builder = Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9
+                MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10
             )
             .addCallback(LegacyNotesImport(appContext))
         // The database is encrypted (see DatabaseEncryption). The passphrase is null only when an old,
@@ -68,6 +73,24 @@ object ElnorDatabase {
 
 /** The file name of the notes database */
 const val DATABASE_NAME = "elnor_notes_room.db"
+
+/**
+ * Adds the empty "note_audios" table. Nothing else is touched, so no note has a voice note after
+ * the update. The column definitions must match NoteAudioEntity exactly, or Room refuses to open
+ * the database.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS note_audios (" +
+                "noteId INTEGER NOT NULL, " +
+                "audioId TEXT NOT NULL, " +
+                "addedAt INTEGER NOT NULL, " +
+                "durationMs INTEGER NOT NULL, " +
+                "PRIMARY KEY(noteId, audioId))"
+        )
+    }
+}
 
 /**
  * Adds the empty "note_images" table. Nothing else is touched, so no note has a photo after the

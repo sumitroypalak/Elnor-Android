@@ -91,5 +91,8 @@ class ElnorApplication : Application() {
         // Photos of notes that were deleted for good while the app was closed, and files that were
         // left behind: removed in the background
         NoteImages.cleanUpInBackground(this)
+        // Same for voice notes, and plain recordings that a crash left in the cache (no recording can
+        // be running at the start of the app, so even a fresh leftover goes)
+        NoteAudios.cleanUpInBackground(this, tempGraceMs = 0L)
     }
 }
