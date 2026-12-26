@@ -3,22 +3,19 @@
 
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!--
+        Voice notes: the microphone, asked the first time the record button is pressed. It is only
+        used while the recording window is open; Android does not allow more than that. A phone
+        without a microphone can still install Elnor.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Task reminders: show the notification, set the alarm at the exact minute, and set the
          alarms again after the phone restarted (alarms are lost then). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <!--
-        Voice typing asks the phone's own voice typing screen for the spoken words (see
-        VoiceTyping.kt). Android 11 and newer only let an app start a screen it can "see", so the
-        question is listed here. This gives no permission: no microphone, no internet.
-    -->
-    <queries>
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-        </intent>
-    </queries>
 
     <!--
         allowBackup is off on purpose: otherwise the notes database would be copied to Google

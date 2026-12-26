@@ -56,8 +56,8 @@ internal fun ColumnScope.EditorBottomArea(
     onGoToNote: () -> Unit,
     /** The "Add photo" button left of the count. */
     onAddPhoto: () -> Unit = {},
-    /** The "Voice typing" (microphone) button next to it. */
-    onVoiceTyping: () -> Unit = {}
+    /** The "Record voice note" (microphone) button next to it. */
+    onRecordVoice: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -161,10 +161,10 @@ internal fun ColumnScope.EditorBottomArea(
                 tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
         }
-        IconButton(onClick = onVoiceTyping, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onRecordVoice, modifier = Modifier.size(40.dp)) {
             Icon(
                 MicIcon,
-                contentDescription = "Voice typing",
+                contentDescription = "Record voice note",
                 tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
             )
         }

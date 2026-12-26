@@ -371,12 +371,14 @@ fun EditorScreen(
         photoIds?.let { viewModel.imagesLoaded(it.size) }
     }
     val photoAdder = rememberPhotoAdder(pageNoteId) { count -> viewModel.imagesChanged(count) }
-    // Voice typing: the spoken words are typed at the cursor, like the formatting buttons do. The
-    // preview has no text field, so the page goes back to the editor first.
-    val voiceTyping = rememberVoiceTyping(
-        beforeStart = { previewMode = false },
-        onText = { spoken -> applyFormat { text, selStart, selEnd -> VoiceText.insert(text, selStart, selEnd, spoken) } }
-    )
+    // The voice notes of this note, also kept apart from the text. The number read from the database
+    // tells the ViewModel (a first number is the starting count, a later change saves the note).
+    val audios = rememberNoteAudios(pageNoteId)
+    LaunchedEffect(audios?.size, openNoteId) {
+        audios?.let { viewModel.audiosObserved(it.size) }
+    }
+    val voicePlayer = rememberVoicePlayer()
+    val voiceRecording = rememberVoiceRecording(pageNoteId, audios?.size ?: 0)
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoScope = rememberCoroutineScope()
 
@@ -425,7 +427,7 @@ fun EditorScreen(
                 onTogglePin = { togglePin() },
                 onDelete = { deleteAndClose() },
                 onAddPhoto = { photoAdder.open() },
-                onVoiceTyping = { voiceTyping.start() }
+                onRecordVoice = { voiceRecording.start() }
             )
         }
     ) { padding ->
@@ -505,7 +507,15 @@ fun EditorScreen(
                 },
                 imageIds = photoIds.orEmpty(),
                 compactHeight = compactHeight,
-                onOpenImage = { viewerIndex = it }
+                onOpenImage = { viewerIndex = it },
+                audios = audios.orEmpty(),
+                voicePlayer = voicePlayer,
+                onRemoveAudio = { audioId ->
+                    voicePlayer.stopIfCurrent(audioId)
+                    pageNoteId?.let { id ->
+                        ApplicationScope.scope.launch { NoteAudios.remove(context, id, audioId) }
+                    }
+                }
             )
 
             Spacer(Modifier.height(8.dp))
@@ -527,10 +537,12 @@ fun EditorScreen(
                 activeNoteLink = activeNoteLink,
                 onGoToNote = { activeNoteLink?.let { openNoteLink?.invoke(it.name) } },
                 onAddPhoto = { photoAdder.open() },
-                onVoiceTyping = { voiceTyping.start() }
+                onRecordVoice = { voiceRecording.start() }
             )
         }
     }
+
+    VoiceRecordingDialog(voiceRecording)
 
     val viewing = viewerIndex
     if (viewing != null && pageNoteId != null) {

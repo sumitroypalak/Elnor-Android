@@ -61,7 +61,11 @@ internal fun ColumnScope.EditorTextCard(
     /** The photos of the note (see [NoteImages]), shown as a row of small pictures under the title. */
     imageIds: List<String> = emptyList(),
     compactHeight: Boolean = false,
-    onOpenImage: (Int) -> Unit = {}
+    onOpenImage: (Int) -> Unit = {},
+    /** The voice notes of the note (see [NoteAudios]), shown as rows under the photos. */
+    audios: List<NoteAudioEntity> = emptyList(),
+    voicePlayer: VoicePlayer? = null,
+    onRemoveAudio: (String) -> Unit = {}
 ) {
     val fieldColors = TextFieldDefaults.colors(
         focusedContainerColor = Color.Transparent,
@@ -142,6 +146,11 @@ internal fun ColumnScope.EditorTextCard(
             // The photos of the note, in the editor and in the preview
             if (imageIds.isNotEmpty()) {
                 NoteImagesRow(imageIds = imageIds, compact = compactHeight, onOpen = onOpenImage)
+            }
+
+            // The voice notes of the note, in the editor and in the preview
+            if (audios.isNotEmpty() && voicePlayer != null) {
+                NoteAudiosList(audios = audios, player = voicePlayer, onRemove = onRemoveAudio)
             }
 
             if (previewMode) {

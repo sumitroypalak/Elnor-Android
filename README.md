@@ -19,7 +19,7 @@ Write notes, checklists and tasks with Markdown, organize them with tags and col
 
 ## Highlights
 
-- **Private by design.** The app has no internet permission, so your notes never leave the phone unless you export them yourself (the one thing to know: the phone's speech service behind the optional voice typing button, see Limitations).
+- **Private by design.** The app has no internet permission, so your notes never leave the phone unless you export them yourself.
 - **Encrypted database.** Notes are stored in a SQLCipher (AES-256) database. The key is generated on the device and protected by the Android Keystore.
 - **App lock and locked notes.** Unlock with fingerprint, face or the phone's screen-lock PIN. Single notes can be locked on top of that.
 - **Real Markdown.** Bold, headings, lists, checklists with tappable boxes, a reading preview, `[[links between notes]]` and `#tags`.
@@ -52,7 +52,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Checklists** (`- [ ] milk`, `- [x] eggs`). Tap the boxes in the preview to tick items; the change is saved at once.
 - **Links between notes:** write `[[Name of a note]]` or pick a note from a list. Tap the link to open it, or create the note if it does not exist yet.
 - **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Backup & restore, Share, Print or the Markdown export yet.
-- **Voice typing:** tap the microphone button under the note (or the three-dot menu > "Voice typing"), speak, and the words are typed at the cursor (a selected text is replaced). Bengali and English work; pick the language in Settings > Voice typing, or leave it on the phone's language. Elnor does not record anything itself: it asks the phone's own voice typing screen for the text, so it needs no microphone permission. Recording an audio voice note is not included.
+- **Voice notes:** record your voice into a note (microphone button under the note, or the three-dot menu > "Record voice note"), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a progress bar and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Voice notes are not in Backup & restore, Share, Print or the Markdown export yet.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
 - **Find in note** with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
@@ -86,6 +86,8 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 | **Encrypted notes database** | The Room database is encrypted with [SQLCipher](https://www.zetetic.net/sqlcipher/) (AES-256). A random 32-byte key is generated on first start and wrapped with an AES-256-GCM key kept in the Android Keystore. A database from an older version is migrated automatically and verified (integrity check and row counts) before the old file is erased. |
 | **Encrypted settings** | The recent searches and the list of locked notes are stored encrypted with the same Keystore key, not as plain text in the app's settings. |
 | **Encrypted photos** | Every photo of a note is a separate file encrypted with AES-256-GCM. Its key is derived from the database key, so it is protected by the Android Keystore too. The location data of a photo is removed when it is added. |
+| **Encrypted voice notes** | Every voice note is a separate file encrypted with AES-256-GCM. Its key is derived from the database key (another label than the photos), so it is protected by the Android Keystore too. While a recording runs, the sound is in a temporary file in the app's private cache; it is encrypted and that file is deleted the moment you stop. A file left by a crash is deleted when the app starts. Playing decrypts into memory only. |
+| **Microphone** | Used only while the recording window is open. Nothing is recognized or sent anywhere: the sound never leaves the phone. |
 | **App lock** | Fingerprint, face or the phone's own screen-lock PIN (Settings > App lock), immediately, after 1 minute or after 30 minutes. Elnor has no PIN of its own. |
 | **Locked notes** | A single note can be locked: its text is hidden in every list, excluded from search and tags, and opening it asks to unlock first. |
 | **Screen protection** | While the App lock is on or a locked note is shown, screenshots and screen recording are blocked and the Recent Apps preview is blank. |
@@ -94,7 +96,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 
 **Limitations you should know about**
 
-- **Voice typing is done by the phone's speech service, not by Elnor.** Elnor itself cannot use the internet, but the service your phone uses (usually Google's) may send the sound to its servers unless offline recognition for your language is installed. Elnor asks for offline recognition first and never stores the sound. If you do not want this, do not use the microphone button.
+- Voice notes are not part of Backup & restore either: restoring on a new phone brings back the text, not the recordings. The temporary recording file is not encrypted for the seconds or minutes a recording lasts (Android's recorder needs a plain file); it sits in the app's private cache folder, which other apps cannot open.
 - Photos are not part of Backup & restore: restoring on a new phone brings back the text of the notes, not their photos.
 - **Backup and export files are not encrypted.** The `.json` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
 - The App lock relies on the phone's screen lock. Anyone who knows your phone's PIN can open the app.

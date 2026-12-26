@@ -51,7 +51,7 @@ internal fun EditorTopBar(
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
     onAddPhoto: () -> Unit = {},
-    onVoiceTyping: () -> Unit = {}
+    onRecordVoice: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -122,7 +122,7 @@ internal fun EditorTopBar(
             }
             // The title and the text that are on the screen now (also if not saved yet)
             val copyText = noteTextForCopy(title, bodyText)
-            // One three-dot menu: Add photo, Voice typing, Copy, Share, Save as a file, and Delete
+            // One three-dot menu: Add photo, Record voice note, Copy, Share, Save as a file, and Delete
             run {
                 Box {
                     IconButton(onClick = { moreMenuOpen = true }) {
@@ -140,10 +140,10 @@ internal fun EditorTopBar(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Voice typing") },
+                            text = { Text("Record voice note") },
                             onClick = {
                                 moreMenuOpen = false
-                                onVoiceTyping()
+                                onRecordVoice()
                             }
                         )
                         if (copyText.isNotEmpty()) {
