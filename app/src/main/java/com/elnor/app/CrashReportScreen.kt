@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,8 +70,8 @@ fun CrashReportScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onCopy) { Text("Copy") }
-                    OutlinedButton(onClick = onShare) { Text("Share") }
+                    MorphButton(onClick = onCopy) { Text("Copy") }
+                    MorphOutlinedButton(onClick = onShare) { Text("Share") }
                     TextButton(onClick = onContinue) { Text("Open Elnor") }
                 }
             }

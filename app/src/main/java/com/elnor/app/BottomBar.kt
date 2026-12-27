@@ -197,7 +197,8 @@ internal fun ElnorBottomBar(
                 .drawWithContent {
                     scale(newNoteScale.value) { this@drawWithContent.drawContent() }
                 },
-            shape = CircleShape,
+            // A circle at rest, a rounded square while pressed (with the little shrink above)
+            shape = morphShape(newNotePressed),
             color = colors.newNote,
             shadowElevation = 6.dp,
             interactionSource = newNoteSource

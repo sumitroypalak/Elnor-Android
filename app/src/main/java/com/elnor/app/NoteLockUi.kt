@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +44,7 @@ internal fun LockedNoteCover(onUnlock: () -> Unit, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onUnlock) { Text("Unlock") }
+            MorphButton(onClick = onUnlock) { Text("Unlock") }
         }
     }
 }

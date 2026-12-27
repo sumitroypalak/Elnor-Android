@@ -471,7 +471,7 @@ fun SettingsScreen(
                     )
 
                     Spacer(Modifier.height(18.dp))
-                    FilledTonalButton(
+                    MorphTonalButton(
                         onClick = { uriHandler.openUri(DEVELOPER_GITHUB) }
                     ) {
                         Text("View on GitHub")
