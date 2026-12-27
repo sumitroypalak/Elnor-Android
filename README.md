@@ -24,7 +24,7 @@ Write notes, checklists and tasks with Markdown, organize them with tags and col
 - **App lock and locked notes.** Unlock with fingerprint, face or the phone's screen-lock PIN. Single notes can be locked on top of that.
 - **Real Markdown.** Bold, headings, lists, checklists with tappable boxes, a reading preview, `[[links between notes]]` and `#tags`.
 - **Notes, tasks and collections** in one place, with reminders for tasks.
-- **Modern Material 3 design.** Dynamic color, light, dark and pure-black (AMOLED) themes, tablet and foldable layouts, and Google-style predictive back.
+- **Modern Material 3 Expressive design.** Dynamic color, light, dark and pure-black (AMOLED) themes, springy motion, shapes that change when pressed or selected, a floating format toolbar, a "+" menu (note / checklist / voice note), tablet and foldable layouts, and Google-style predictive back.
 - **Free software.** Licensed under the GNU GPL v3.0. Read it, build it, change it.
 
 ## Download and install
@@ -52,7 +52,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Checklists** (`- [ ] milk`, `- [x] eggs`). Tap the boxes in the preview to tick items; the change is saved at once.
 - **Links between notes:** write `[[Name of a note]]` or pick a note from a list. Tap the link to open it, or create the note if it does not exist yet.
 - **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Backup & restore, Share, Print or the Markdown export yet.
-- **Voice notes:** record your voice into a note (microphone button under the note, or the three-dot menu > "Record voice note"), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a progress bar and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Voice notes are not in Backup & restore, Share, Print or the Markdown export yet.
+- **Voice notes:** record your voice into a note (microphone button under the note, the three-dot menu > "Record voice note", or "+" > "Voice note" on the Notes tab, which starts recording in a new note at once), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a wavy progress bar (the wave moves while it plays) and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Voice notes are not in Backup & restore, Share, Print or the Markdown export yet.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
 - **Find in note** with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.

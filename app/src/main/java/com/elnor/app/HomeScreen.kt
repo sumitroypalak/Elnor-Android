@@ -53,6 +53,8 @@ fun ElnorApp(
     var editingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
     // The title a new note starts with (a note made from a link to a note that did not exist yet)
     var newNoteTitle by rememberSaveable { mutableStateOf("") }
+    // How a new note starts: plain, as a checklist, or with a voice recording (see NewNoteStart)
+    var newNoteStart by rememberSaveable { mutableStateOf(NewNoteStart.PLAIN.ordinal) }
     // The name of a link that points to no note: the question "Create it?" is open for it
     var createLinkName by rememberSaveable { mutableStateOf<String?>(null) }
     // Wide window: the list stays on the left and the editor opens on the right
@@ -256,7 +258,7 @@ fun ElnorApp(
 
     // Opens a note (or a new note for null). With the editor already open (two-pane), the note
     // that is open is saved and closed first, so the next one can start.
-    fun openNote(id: Long?, initialTitle: String = "") {
+    fun openNote(id: Long?, initialTitle: String = "", start: NewNoteStart = NewNoteStart.PLAIN) {
         if (editorOpen) {
             if (id != null && id == editingNoteId) return // already open
             editorViewModel.onBack()
@@ -264,6 +266,7 @@ fun ElnorApp(
         editorSession++
         editingNoteId = id
         newNoteTitle = initialTitle
+        newNoteStart = start.ordinal
         editorOpen = true
     }
 
@@ -351,6 +354,13 @@ fun ElnorApp(
         }
     }
 
+    // The two other entries of the "+" menu of the Notes tab: a new checklist, a new voice note
+    fun onNewNoteWithStart(start: NewNoteStart) {
+        haptic(HapticKind.TICK)
+        homeTab = HomeTab.NOTE
+        openNote(null, start = start)
+    }
+
     // "New note" from the launcher shortcut or the Quick Settings tile (see QuickNote). Always a
     // note, also when the Task tab was open. A note that is open is saved first (openNote does it).
     val newNoteWaiting by QuickNote.requests.pending.collectAsState()
@@ -436,7 +446,7 @@ fun ElnorApp(
                 // The page came back after the app was closed: wait for the notes, so the note that
                 // was open is found and not mistaken for a new one
                 Box(Modifier.fillMaxSize().background(bgColor), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    ElnorLoadingIndicator()
                 }
             } else {
                 EditorScreen(
@@ -445,6 +455,12 @@ fun ElnorApp(
                     onClose = { editorOpen = false },
                     linkHost = noteLinkHost,
                     initialTitle = newNoteTitle,
+                    initialBody = if (newNoteStart == NewNoteStart.CHECKLIST.ordinal) {
+                        MarkdownFormat.CHECKLIST_STARTER
+                    } else {
+                        ""
+                    },
+                    startVoiceRecording = newNoteStart == NewNoteStart.VOICE.ordinal,
                     backGesture = editorBackGesture,
                     // The editor already moved the note to the Trash. The list shows the message.
                     onNoteDeleted = { deleted ->
@@ -503,7 +519,9 @@ fun ElnorApp(
                         selected = homeTab,
                         dark = dark,
                         onSelect = { selectHomeTab(it) },
-                        onNewNote = { onNewNoteClick() }
+                        onNewNote = { onNewNoteClick() },
+                        onNewChecklist = { onNewNoteWithStart(NewNoteStart.CHECKLIST) },
+                        onNewVoiceNote = { onNewNoteWithStart(NewNoteStart.VOICE) }
                     )
                 },
                 floatingActionButtonPosition = FabPosition.Center

@@ -97,7 +97,11 @@ dependencies {
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
+    // 1.5.0-alpha16 on purpose (newer than the one in the BOM): it has the Material 3 Expressive
+    // parts (button groups, floating toolbar, FAB menu, wavy progress, loading indicator ...).
+    // Newer ones (the final 1.5.0 too) need Compose 1.12, which needs Android Gradle plugin 9.1 and
+    // compileSdk 37. Move to 1.5.0 together with an update of the Android Gradle plugin and compileSdk.
+    implementation("androidx.compose.material3:material3:1.5.0-alpha16")
     implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")

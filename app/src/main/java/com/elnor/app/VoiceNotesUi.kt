@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.elnor.app
 
@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +35,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -610,9 +612,16 @@ internal fun NoteAudiosList(
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                             )
                             Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(
+                            // A wave that moves while the note plays and is a flat line when it is not
+                            val waveHeight by animateFloatAsState(
+                                targetValue = if (playing) 1f else 0f,
+                                animationSpec = Motion.effects(),
+                                label = "voiceWave"
+                            )
+                            LinearWavyProgressIndicator(
                                 progress = { VoiceClip.progress(position, audio.durationMs) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                amplitude = { waveHeight }
                             )
                         }
                         IconButton(onClick = { removeId = audio.audioId }) {

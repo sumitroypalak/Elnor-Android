@@ -301,9 +301,16 @@ class NoteEditorViewModel(
         }
     }
 
+    /**
+     * Is there text in [body] worth keeping? A new note that is only the empty first item of a
+     * checklist (the start of "New checklist") counts as no text: leaving it makes no note.
+     */
+    private fun hasBody(session: Session, body: String): Boolean =
+        body.isNotBlank() && !(session.startedNew && MarkdownFormat.isChecklistStarter(body))
+
     /** Puts a save in the queue and remembers if it has text (see [Session.lastQueuedHasText]). */
     private fun enqueueSave(session: Session, title: String, body: String, fromPause: Boolean = false) {
-        session.lastQueuedHasText = title.isNotBlank() || body.isNotBlank() || session.attachmentCount > 0
+        session.lastQueuedHasText = title.isNotBlank() || hasBody(session, body) || session.attachmentCount > 0
         commands.trySend(Command.Save(session, title, body, fromPause))
     }
 
@@ -521,7 +528,7 @@ class NoteEditorViewModel(
         val id = session.id
 
         // Nothing written: a blank note is not worth saving ...
-        if (title.isBlank() && body.isBlank() && session.attachmentCount == 0) {
+        if (title.isBlank() && !hasBody(session, body) && session.attachmentCount == 0) {
             // A pause-save leaves an emptied note alone (the user may still be typing)
             if (id != null && trashWhenBlank) {
                 // ... and an existing note that was emptied leaves the list. It goes to the
