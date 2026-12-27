@@ -364,7 +364,7 @@ private fun BottomBarTab(
 ) {
     val contentColor by animateColorAsState(
         targetValue = if (selected) onHighlight else onBar,
-        animationSpec = Motion.short(),
+        animationSpec = Motion.effects(),
         label = "tabContentColor"
     )
     Row(

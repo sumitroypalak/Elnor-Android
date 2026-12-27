@@ -216,8 +216,8 @@ private fun ColumnScope.NotesSearchBar(
     // The panel opens downwards and fades in, and closes the same way
     AnimatedVisibility(
         visible = showRecent,
-        enter = expandVertically(Motion.short()) + fadeIn(Motion.short()),
-        exit = shrinkVertically(Motion.short()) + fadeOut(Motion.short())
+        enter = expandVertically(Motion.sizeFast()) + fadeIn(Motion.effects()),
+        exit = shrinkVertically(Motion.sizeFast()) + fadeOut(Motion.effects())
     ) {
         Column {
             Spacer(Modifier.height(8.dp))
@@ -335,7 +335,7 @@ private fun ColumnScope.NotesBody(
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f),
-        animationSpec = Motion.short(),
+        animationSpec = Motion.effects(),
         label = "notesPane"
     ) { shownPane ->
         if (shownPane == NotesPane.LOADING) {

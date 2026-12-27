@@ -106,8 +106,8 @@ fun TasksScreen(
         val showClear = completedCount > 0 && filter != TaskFilter.ACTIVE
         AnimatedVisibility(
             visible = showClear,
-            enter = expandVertically(Motion.short()) + fadeIn(Motion.short()),
-            exit = shrinkVertically(Motion.short()) + fadeOut(Motion.short())
+            enter = expandVertically(Motion.sizeFast()) + fadeIn(Motion.effects()),
+            exit = shrinkVertically(Motion.sizeFast()) + fadeOut(Motion.effects())
         ) {
             TextButton(onClick = { confirmClear = true }) {
                 Text("Clear completed")
@@ -115,8 +115,8 @@ fun TasksScreen(
         }
         AnimatedVisibility(
             visible = !showClear,
-            enter = expandVertically(Motion.short()),
-            exit = shrinkVertically(Motion.short())
+            enter = expandVertically(Motion.sizeFast()),
+            exit = shrinkVertically(Motion.sizeFast())
         ) {
             Spacer(Modifier.height(8.dp))
         }

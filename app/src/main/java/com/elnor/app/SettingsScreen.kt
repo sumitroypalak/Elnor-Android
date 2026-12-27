@@ -114,7 +114,7 @@ fun SettingsScreen(
                     // The choice fades into the new one when it changes
                     Crossfade(
                         targetState = themeMode.label(),
-                        animationSpec = Motion.short(),
+                        animationSpec = Motion.effects(),
                         label = "themeLabel"
                     ) { label ->
                         Text(
@@ -144,7 +144,7 @@ fun SettingsScreen(
                     // The choice fades into the new one when it changes
                     Crossfade(
                         targetState = fontSize.label(),
-                        animationSpec = Motion.short(),
+                        animationSpec = Motion.effects(),
                         label = "fontSizeLabel"
                     ) { label ->
                         Text(

@@ -446,8 +446,8 @@ fun EditorScreen(
             // The bar opens downwards from the top and fades in, and closes the same way
             AnimatedVisibility(
                 visible = findOpen,
-                enter = expandVertically(Motion.short()) + fadeIn(Motion.short()),
-                exit = shrinkVertically(Motion.short()) + fadeOut(Motion.short())
+                enter = expandVertically(Motion.sizeFast()) + fadeIn(Motion.effects()),
+                exit = shrinkVertically(Motion.sizeFast()) + fadeOut(Motion.effects())
             ) {
                 FindBar(
                     query = findQuery,

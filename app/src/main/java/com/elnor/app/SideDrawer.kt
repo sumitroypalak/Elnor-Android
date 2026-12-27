@@ -100,7 +100,7 @@ private fun DrawerItem(label: String, icon: ImageVector, onClick: () -> Unit) {
     // The pill fades in and out while the row is pressed, it does not jump
     val container by animateColorAsState(
         targetValue = if (pressed) colors.primaryContainer else colors.primaryContainer.copy(alpha = 0f),
-        animationSpec = Motion.short(),
+        animationSpec = Motion.effects(),
         label = "drawerItemPill"
     )
 

@@ -512,7 +512,7 @@ fun ElnorApp(
                 // Collection is a placeholder for now. Notes and Tasks have content.
                 Crossfade(
                     targetState = homeTab,
-                    animationSpec = Motion.short(),
+                    animationSpec = Motion.effects(),
                     label = "homeTab"
                 ) { tab ->
                     if (tab != HomeTab.NOTE) {

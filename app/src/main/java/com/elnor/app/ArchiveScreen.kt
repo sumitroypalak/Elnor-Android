@@ -210,7 +210,7 @@ private fun ArchiveContent(
         topBar = {
             Crossfade(
                 targetState = selecting,
-                animationSpec = Motion.short(),
+                animationSpec = Motion.effects(),
                 label = "archiveTopBar"
             ) { selectingNow ->
                 if (selectingNow) {

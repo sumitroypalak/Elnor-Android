@@ -78,10 +78,10 @@ internal fun ColumnScope.EditorBottomArea(
     // The row rises from the bottom and fades in when the text gets the focus
     AnimatedVisibility(
         visible = bodyFocused,
-        enter = expandVertically(Motion.short()) +
-            slideInVertically(Motion.short()) { it / 2 } + fadeIn(Motion.short()),
-        exit = shrinkVertically(Motion.short()) +
-            slideOutVertically(Motion.short()) { it / 2 } + fadeOut(Motion.short())
+        enter = expandVertically(Motion.sizeFast()) +
+            slideInVertically(Motion.slideFast()) { it / 2 } + fadeIn(Motion.effects()),
+        exit = shrinkVertically(Motion.sizeFast()) +
+            slideOutVertically(Motion.slideFast()) { it / 2 } + fadeOut(Motion.effects())
     ) {
         Row(
             modifier = Modifier
@@ -113,8 +113,8 @@ internal fun ColumnScope.EditorBottomArea(
             AnimatedVisibility(
                 visible = activeLink != null,
                 modifier = Modifier.weight(1f, fill = false),
-                enter = fadeIn(Motion.short()) + scaleIn(Motion.short(), initialScale = 0.85f),
-                exit = fadeOut(Motion.short()) + scaleOut(Motion.short(), targetScale = 0.85f)
+                enter = fadeIn(Motion.effects()) + scaleIn(Motion.spatialFast(), initialScale = 0.85f),
+                exit = fadeOut(Motion.effects()) + scaleOut(Motion.spatialFast(), targetScale = 0.85f)
             ) {
                 val shownLink = lastLink[0]
                 if (shownLink != null) {

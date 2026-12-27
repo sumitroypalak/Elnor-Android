@@ -98,7 +98,7 @@ internal fun TrashScreen(
         topBar = {
             Crossfade(
                 targetState = selecting,
-                animationSpec = Motion.short(),
+                animationSpec = Motion.effects(),
                 label = "trashTopBar"
             ) { selectingNow ->
                 if (selectingNow) {
@@ -369,7 +369,7 @@ private fun TrashNoteCard(
         modifier = modifier
             .fillMaxWidth()
             // Tapping the card opens or closes the whole text smoothly
-            .animateContentSize(Motion.short())
+            .animateContentSize(Motion.size())
             .clip(shape)
             .combinedClickable(
                 onClick = {
