@@ -11,7 +11,9 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -35,8 +37,12 @@ internal fun ElnorNavigationRail(
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = colors.onBar,
         header = {
+            val fabSource = remember { MutableInteractionSource() }
             FloatingActionButton(
                 onClick = onNewNote,
+                // A circle at rest, a rounded square while pressed
+                shape = pressedMorphShape(fabSource),
+                interactionSource = fabSource,
                 containerColor = colors.newNote,
                 contentColor = colors.onNewNote
             ) {

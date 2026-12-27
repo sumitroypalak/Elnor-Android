@@ -94,7 +94,7 @@ fun TasksScreen(
         ) {
             for (option in TaskFilter.entries) {
                 val count = filterTasks(allTasks, option).size
-                FilterChip(
+                MorphFilterChip(
                     selected = filter == option,
                     onClick = { filter = option },
                     label = { Text("${option.label} · $count") }
@@ -394,18 +394,18 @@ private fun TaskEditDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val todayDay = today.toEpochDay()
-                    FilterChip(
+                    MorphFilterChip(
                         selected = dueDate == todayDay,
                         onClick = { dueDate = todayDay },
                         label = { Text("Today") }
                     )
-                    FilterChip(
+                    MorphFilterChip(
                         selected = dueDate == todayDay + 1,
                         onClick = { dueDate = todayDay + 1 },
                         label = { Text("Tomorrow") }
                     )
                     val customDate = dueDate != null && dueDate != todayDay && dueDate != todayDay + 1
-                    FilterChip(
+                    MorphFilterChip(
                         selected = customDate,
                         onClick = { showPicker = true },
                         label = {
@@ -437,13 +437,13 @@ private fun TaskEditDialog(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                        MorphFilterChip(
                             selected = collectionId == null,
                             onClick = { collectionId = null },
                             label = { Text("None") }
                         )
                         for (collection in collections) {
-                            FilterChip(
+                            MorphFilterChip(
                                 selected = collectionId == collection.id,
                                 onClick = { collectionId = collection.id },
                                 label = { Text(collection.name) }

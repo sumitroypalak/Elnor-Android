@@ -236,9 +236,10 @@ fun ElnorTheme(
     // Built again only when the font size changes
     val typography = remember(fontScale) { elnorTypography(fontScale) }
 
-    // Large, rounded shapes in the Material 3 Expressive style
+    // Large, rounded shapes in the Material 3 Expressive style. extraSmall is what menus, snackbars
+    // and text fields use; the cards and dialogs (extraLarge) are 36 dp.
     val shapes = Shapes(
-        extraSmall = RoundedCornerShape(8.dp),
+        extraSmall = RoundedCornerShape(16.dp),
         small = RoundedCornerShape(14.dp),
         medium = RoundedCornerShape(20.dp),
         large = RoundedCornerShape(28.dp),

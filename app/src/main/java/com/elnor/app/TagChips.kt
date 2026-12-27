@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,7 +33,7 @@ internal fun TagChipsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(tags, key = { it.key }) { tag ->
-            FilterChip(
+            MorphFilterChip(
                 selected = tag.key == selected,
                 onClick = { onToggle(tag.key) },
                 label = { Text("#${tag.key}  ${tag.count}", maxLines = 1) }
