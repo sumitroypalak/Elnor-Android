@@ -45,7 +45,7 @@ internal fun HomeTopBar(
     if (selectionMode) lastSelectedCount[0] = selectedIds.size
     Crossfade(
         targetState = selectionMode,
-        animationSpec = Motion.short(),
+        animationSpec = Motion.effects(),
         label = "topBar"
     ) { selecting ->
         if (selecting) {
