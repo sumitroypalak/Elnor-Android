@@ -86,141 +86,56 @@ fun SettingsScreen(
         ) {
             // ---- Appearance ----
             SectionLabel("Appearance")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                // One row: the title, and the current choice below it. Tap to change.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { showThemeDialog = true }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        "Theme",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    // The choice fades into the new one when it changes
-                    Crossfade(
-                        targetState = themeMode.label(),
-                        animationSpec = Motion.effects(),
-                        label = "themeLabel"
-                    ) { label ->
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                    }
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-
-                // Second row of the same card: the size of all text
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { showFontSizeDialog = true }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        "Font size",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    // The choice fades into the new one when it changes
-                    Crossfade(
-                        targetState = fontSize.label(),
-                        animationSpec = Motion.effects(),
-                        label = "fontSizeLabel"
-                    ) { label ->
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                    }
-                }
-
-                // Third row: the colours of the wallpaper. Only phones with Android 12 or newer can
-                // do it, so the others do not see a switch that would do nothing.
-                if (dynamicColorSupported) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // The whole row is the switch (better for screen readers and for thumbs)
-                            .toggleable(
-                                value = dynamicColor,
-                                onValueChange = onDynamicColorChange,
-                                role = Role.Switch
-                            )
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Dynamic color",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Use the colors of your wallpaper",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                            )
+            SegmentedGroup(
+                buildList<SegmentRow> {
+                    // The current choice fades into the new one when it changes
+                    add { shape ->
+                        SegmentedRow(
+                            shape = shape,
+                            title = "Theme",
+                            interaction = Modifier.clickable(role = Role.Button) { showThemeDialog = true }
+                        ) {
+                            Crossfade(
+                                targetState = themeMode.label(),
+                                animationSpec = Motion.effects(),
+                                label = "themeLabel"
+                            ) { label -> SegmentedSupportingText(label) }
                         }
-                        Spacer(Modifier.width(16.dp))
-                        // onCheckedChange = null: the row above is the button
-                        Switch(checked = dynamicColor, onCheckedChange = null)
+                    }
+                    // The size of all text
+                    add { shape ->
+                        SegmentedRow(
+                            shape = shape,
+                            title = "Font size",
+                            interaction = Modifier.clickable(role = Role.Button) { showFontSizeDialog = true }
+                        ) {
+                            Crossfade(
+                                targetState = fontSize.label(),
+                                animationSpec = Motion.effects(),
+                                label = "fontSizeLabel"
+                            ) { label -> SegmentedSupportingText(label) }
+                        }
+                    }
+                    // The colours of the wallpaper. Only phones with Android 12 or newer can do it,
+                    // so the others do not see a switch that would do nothing.
+                    if (dynamicColorSupported) {
+                        add { shape ->
+                            SegmentedRow(
+                                shape = shape,
+                                title = "Dynamic color",
+                                // The whole row is the switch (better for screen readers and for thumbs)
+                                interaction = Modifier.toggleable(
+                                    value = dynamicColor,
+                                    onValueChange = onDynamicColorChange,
+                                    role = Role.Switch
+                                ),
+                                // onCheckedChange = null: the row is the button
+                                trailing = { Switch(checked = dynamicColor, onCheckedChange = null) }
+                            ) { SegmentedSupportingText("Use the colors of your wallpaper") }
+                        }
                     }
                 }
-
-                // Last row: the light vibrations (pin, delete, select, ...). On every phone.
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = hapticEnabled,
-                            onValueChange = onHapticEnabledChange,
-                            role = Role.Switch
-                        )
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Haptic feedback",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Light vibration when you pin, delete or select",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Switch(checked = hapticEnabled, onCheckedChange = null)
-                }
-            }
+            )
 
             if (showThemeDialog) {
                 ThemeDialog(
@@ -233,72 +148,51 @@ fun SettingsScreen(
                 )
             }
 
-            // ---- Quick note ----
-            // Android 13 and newer can add the "New note" tile of the Quick Settings panel from
-            // here (the system asks to confirm). Older phones add it by hand, see the README.
-            if (canRequestTile(Build.VERSION.SDK_INT)) {
-                val tileContext = LocalContext.current
-                SectionLabel("Quick note")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { requestAddNewNoteTile(tileContext) }
-                            .padding(horizontal = 20.dp, vertical = 16.dp)
-                    ) {
-                        Text(
-                            "Quick Settings tile",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Add a \"New note\" button to the notification panel",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
+            // ---- Feedback ----
+            // The light vibrations (pin, delete, select, ...). On every phone.
+            SectionLabel("Feedback")
+            SegmentedGroup(
+                listOf<SegmentRow>({ shape ->
+                    SegmentedRow(
+                        shape = shape,
+                        title = "Haptic feedback",
+                        interaction = Modifier.toggleable(
+                            value = hapticEnabled,
+                            onValueChange = onHapticEnabledChange,
+                            role = Role.Switch
+                        ),
+                        trailing = { Switch(checked = hapticEnabled, onCheckedChange = null) }
+                    ) { SegmentedSupportingText("Light vibration when you pin, delete or select") }
+                })
+            )
+
+            // ---- Notes ----
+            SectionLabel("Notes")
+            SegmentedGroup(
+                buildList<SegmentRow> {
+                    // Android 13 and newer can add the "New note" tile of the Quick Settings panel from
+                    // here (the system asks to confirm). Older phones add it by hand, see the README.
+                    if (canRequestTile(Build.VERSION.SDK_INT)) {
+                        add { shape ->
+                            val tileContext = LocalContext.current
+                            SegmentedRow(
+                                shape = shape,
+                                title = "Quick Settings tile",
+                                interaction = Modifier.clickable(role = Role.Button) {
+                                    requestAddNewNoteTile(tileContext)
+                                }
+                            ) { SegmentedSupportingText("Add a \"New note\" button to the notification panel") }
+                        }
+                    }
+                    add { shape ->
+                        SegmentedRow(
+                            shape = shape,
+                            title = "Keep deleted notes for",
+                            interaction = Modifier.clickable(role = Role.Button) { showTrashDialog = true }
+                        ) { SegmentedSupportingText(trashRetention.label()) }
                     }
                 }
-            }
-
-            // ---- Trash ----
-            SectionLabel("Trash")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { showTrashDialog = true }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        "Keep deleted notes for",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        trashRetention.label(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-            }
+            )
 
             if (showTrashDialog) {
                 TrashRetentionDialog(
@@ -351,67 +245,26 @@ fun SettingsScreen(
                 )
             }
 
-            // ---- Data ----
-            SectionLabel("Data")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { onOpenBackup() }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        "Backup & restore",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Save your notes to a file, or add them back",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-            }
-
-            // ---- Privacy ----
-            SectionLabel("Privacy")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { onOpenAppLock() }
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        "App lock",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (appLockEnabled) "On" else "Off",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                    )
-                }
-            }
+            // ---- Data & privacy ----
+            SectionLabel("Data & privacy")
+            SegmentedGroup(
+                listOf<SegmentRow>(
+                    { shape ->
+                        SegmentedRow(
+                            shape = shape,
+                            title = "Backup & restore",
+                            interaction = Modifier.clickable(role = Role.Button) { onOpenBackup() }
+                        ) { SegmentedSupportingText("Save your notes to a file, or add them back") }
+                    },
+                    { shape ->
+                        SegmentedRow(
+                            shape = shape,
+                            title = "App lock",
+                            interaction = Modifier.clickable(role = Role.Button) { onOpenAppLock() }
+                        ) { SegmentedSupportingText(if (appLockEnabled) "On" else "Off") }
+                    }
+                )
+            )
 
             // ---- About developer ----
             SectionLabel("About developer")
