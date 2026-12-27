@@ -73,6 +73,9 @@ private val BottomBarPadding = 6.dp
 /** The size of the round "New note" button. */
 private val NewNoteButtonSize = 56.dp
 
+/** The free room the Material 3 FAB menu leaves under and at the end of its button. */
+private val FabMenuMargin = 16.dp
+
 /** The smallest touch area Android recommends for anything that can be tapped. */
 private val MinTouchTarget = 48.dp
 
@@ -158,16 +161,21 @@ internal fun ElnorBottomBar(
     // One per tab: the touch area (see TabTouchArea) presses it, the tab that is drawn shows the ripple
     val tabSources = remember { HomeTab.entries.map { MutableInteractionSource() } }
 
-    // A Box: the menu of the "+" button opens upwards over the bar, and the bar stays at the bottom
+    // A Box: the menu of the "+" button opens upwards over the bar, and the bar stays at the bottom.
+    // The menu keeps FabMenuMargin of free room under and right of its button. The Box is made that
+    // much bigger to the right and below (and moved back down), and the bar keeps the same margin
+    // inside, so the bar and the button are exactly where they were before the menu.
     Box(
         modifier = Modifier
             .limitedWidth(BottomBarMaxWidth)
-            .padding(horizontal = 20.dp)
+            .padding(start = 20.dp, end = 20.dp - FabMenuMargin)
+            .offset(y = FabMenuMargin)
     ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .align(Alignment.BottomStart),
+            .align(Alignment.BottomStart)
+            .padding(end = FabMenuMargin, bottom = FabMenuMargin),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
