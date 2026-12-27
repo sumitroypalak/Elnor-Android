@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.elnor.app
 
@@ -37,8 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // The "Notes" tab of the home screen: the search field, the "Your notes" line, and the list / grid
@@ -252,6 +256,8 @@ private fun NotesHeaderRow(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -260,51 +266,72 @@ private fun NotesHeaderRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
-        // Sort order of the notes (pinned notes stay first)
+        Spacer(Modifier.width(8.dp))
+        // One connected button group: Sort (opens a menu), then the choice List / Grid. The chosen
+        // view is filled and rounder, the others are plain (Material 3 Expressive button group).
         var sortMenuOpen by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { sortMenuOpen = true }) {
-                Icon(
-                    SortIcon,
-                    contentDescription = "Sort notes",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-            DropdownMenu(
-                expanded = sortMenuOpen,
-                onDismissRequest = { sortMenuOpen = false }
-            ) {
-                for (option in NotesSort.entries) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                option.label,
-                                fontWeight = if (option == sort) FontWeight.Bold
-                                else FontWeight.Normal
-                            )
-                        },
-                        trailingIcon = {
-                            if (option == sort) {
-                                Icon(Icons.Default.Check, contentDescription = "Selected")
+        // Icon only: narrow buttons, so the title and the count keep their room on a small phone
+        val groupButtonPadding = PaddingValues(0.dp)
+        val groupButtonWidth = Modifier.width(44.dp)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Sort order of the notes (pinned notes stay first)
+            Box {
+                ToggleButton(
+                    checked = false,
+                    onCheckedChange = { sortMenuOpen = true },
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                    contentPadding = groupButtonPadding,
+                    modifier = groupButtonWidth.semantics { role = Role.Button }
+                ) {
+                    Icon(SortIcon, contentDescription = "Sort notes")
+                }
+                DropdownMenu(
+                    expanded = sortMenuOpen,
+                    onDismissRequest = { sortMenuOpen = false }
+                ) {
+                    for (option in NotesSort.entries) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    option.label,
+                                    fontWeight = if (option == sort) FontWeight.Bold
+                                    else FontWeight.Normal
+                                )
+                            },
+                            trailingIcon = {
+                                if (option == sort) {
+                                    Icon(Icons.Default.Check, contentDescription = "Selected")
+                                }
+                            },
+                            onClick = {
+                                sortMenuOpen = false
+                                onSortChange(option)
                             }
-                        },
-                        onClick = {
-                            sortMenuOpen = false
-                            onSortChange(option)
-                        }
-                    )
+                        )
+                    }
                 }
             }
-        }
-        // The button shows the view it switches to
-        IconButton(onClick = onToggleViewMode) {
-            Icon(
-                if (viewMode == NotesViewMode.LIST) GridViewIcon
-                else Icons.AutoMirrored.Filled.List,
-                contentDescription = if (viewMode == NotesViewMode.LIST)
-                    "Switch to grid view" else "Switch to list view",
-                tint = MaterialTheme.colorScheme.primary
-            )
+            ToggleButton(
+                checked = viewMode == NotesViewMode.LIST,
+                onCheckedChange = { if (viewMode != NotesViewMode.LIST) onToggleViewMode() },
+                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                contentPadding = groupButtonPadding,
+                modifier = groupButtonWidth.semantics { role = Role.RadioButton }
+            ) {
+                Icon(Icons.AutoMirrored.Filled.List, contentDescription = "List view")
+            }
+            ToggleButton(
+                checked = viewMode == NotesViewMode.GRID,
+                onCheckedChange = { if (viewMode != NotesViewMode.GRID) onToggleViewMode() },
+                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                contentPadding = groupButtonPadding,
+                modifier = groupButtonWidth.semantics { role = Role.RadioButton }
+            ) {
+                Icon(GridViewIcon, contentDescription = "Grid view")
+            }
         }
     }
 }

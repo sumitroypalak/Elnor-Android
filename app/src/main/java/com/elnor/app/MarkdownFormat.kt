@@ -282,6 +282,12 @@ object MarkdownFormat {
             }
         }
 
+    /** What a new checklist note starts with: one empty item. */
+    const val CHECKLIST_STARTER = "- [ ] "
+
+    /** True when [body] is only that one empty item (nothing was written after it). */
+    fun isChecklistStarter(body: String): Boolean = body.trim() == CHECKLIST_STARTER.trim()
+
     /**
      * Checklist button: every selected line becomes "- [ ] item" (a line that already is a
      * checklist item stays as it is, ticked or not), or, when all of them already are checklist

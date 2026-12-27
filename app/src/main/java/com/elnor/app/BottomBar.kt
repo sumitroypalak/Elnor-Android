@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.elnor.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -53,6 +55,9 @@ internal enum class HomeTab(val label: String, val icon: ImageVector) {
     TASK("Task", Icons.Default.CheckCircle),
     COLLECTION("Collection", Icons.AutoMirrored.Filled.List)
 }
+
+/** How a new note starts: an empty page, a page with the first checklist item, or a recording. */
+internal enum class NewNoteStart { PLAIN, CHECKLIST, VOICE }
 
 /**
  * The motion of the whole bottom bar: quick, and it settles without a visible bounce.
@@ -111,10 +116,19 @@ internal fun ElnorBottomBar(
     selected: HomeTab,
     dark: Boolean,
     onSelect: (HomeTab) -> Unit,
-    onNewNote: () -> Unit
+    onNewNote: () -> Unit,
+    onNewChecklist: () -> Unit,
+    onNewVoiceNote: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = bottomBarColors(scheme, dark)
+
+    // The menu of the "+" button on the Notes tab (New note / New checklist / New voice note).
+    // It closes when the tab changes and with the Back button.
+    var menuOpen by remember { mutableStateOf(false) }
+    val notesTab = selected == HomeTab.NOTE
+    LaunchedEffect(selected) { menuOpen = false }
+    BackHandler(enabled = menuOpen) { menuOpen = false }
 
     // 1 for the selected tab, 0 for the others. They are read only while measuring and drawing,
     // so the bar does not recompose on every frame of the animation.
@@ -144,10 +158,16 @@ internal fun ElnorBottomBar(
     // One per tab: the touch area (see TabTouchArea) presses it, the tab that is drawn shows the ripple
     val tabSources = remember { HomeTab.entries.map { MutableInteractionSource() } }
 
-    Row(
+    // A Box: the menu of the "+" button opens upwards over the bar, and the bar stays at the bottom
+    Box(
         modifier = Modifier
             .limitedWidth(BottomBarMaxWidth)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp)
+    ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .align(Alignment.BottomStart),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -190,7 +210,10 @@ internal fun ElnorBottomBar(
             )
         }
 
-        Surface(
+        if (notesTab) {
+            // The place of the "+" button: the button itself is the menu button drawn below
+            Spacer(Modifier.size(NewNoteButtonSize))
+        } else Surface(
             onClick = onNewNote,
             modifier = Modifier
                 .size(NewNoteButtonSize)
@@ -215,6 +238,84 @@ internal fun ElnorBottomBar(
                 )
             }
         }
+    }
+    if (notesTab) {
+        NewNoteMenu(
+            expanded = menuOpen,
+            onExpandedChange = { menuOpen = it },
+            colors = colors,
+            onNewNote = onNewNote,
+            onNewChecklist = onNewChecklist,
+            onNewVoiceNote = onNewVoiceNote,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
+    }
+    }
+}
+
+/**
+ * The "+" button of the Notes tab with its menu (Material 3 floating action button menu). It sits in
+ * the place of the round button, and opens "New voice note", "New checklist" and "New note" above it.
+ */
+@Composable
+private fun NewNoteMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    colors: BottomBarColors,
+    onNewNote: () -> Unit,
+    onNewChecklist: () -> Unit,
+    onNewVoiceNote: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FloatingActionButtonMenu(
+        expanded = expanded,
+        modifier = modifier,
+        button = {
+            ToggleFloatingActionButton(
+                checked = expanded,
+                onCheckedChange = { onExpandedChange(it) },
+                // The same colour and round shape as the "+" button of the other tabs
+                containerColor = { colors.newNote },
+                containerCornerRadius = { NewNoteButtonSize / 2 },
+                modifier = Modifier.semantics {
+                    stateDescription = if (expanded) "Expanded" else "Collapsed"
+                    contentDescription = "New note menu"
+                }
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = colors.onNewNote,
+                    // The "+" turns into a "x"
+                    modifier = Modifier.graphicsLayer { rotationZ = 45f * checkedProgress }
+                )
+            }
+        }
+    ) {
+        FloatingActionButtonMenuItem(
+            onClick = {
+                onExpandedChange(false)
+                onNewVoiceNote()
+            },
+            icon = { Icon(MicIcon, contentDescription = null) },
+            text = { Text("Voice note") }
+        )
+        FloatingActionButtonMenuItem(
+            onClick = {
+                onExpandedChange(false)
+                onNewChecklist()
+            },
+            icon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
+            text = { Text("Checklist") }
+        )
+        FloatingActionButtonMenuItem(
+            onClick = {
+                onExpandedChange(false)
+                onNewNote()
+            },
+            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+            text = { Text("Note") }
+        )
     }
 }
 

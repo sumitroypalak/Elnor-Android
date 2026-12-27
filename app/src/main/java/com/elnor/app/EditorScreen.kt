@@ -52,6 +52,10 @@ fun EditorScreen(
     linkHost: NoteLinkHost? = null,
     /** The title a new note starts with (a note made from a link that pointed to nothing). */
     initialTitle: String = "",
+    /** The text a new note starts with (the first empty item of "New checklist"). */
+    initialBody: String = "",
+    /** "New voice note": the recording starts as soon as the new page is ready. */
+    startVoiceRecording: Boolean = false,
     /**
      * Where the progress of the Back gesture goes, so the screen that shows this page can let it
      * follow the finger (predictive back). null = the page just closes.
@@ -65,7 +69,7 @@ fun EditorScreen(
 
     var title by rememberSaveable(noteKey) { mutableStateOf(note?.title ?: initialTitle) }
     var bodyValue by rememberSaveable(noteKey, stateSaver = TextFieldValue.Saver) {
-        val text = note?.body ?: ""
+        val text = note?.body ?: initialBody
         // cursor starts at the end of the existing text
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
@@ -379,6 +383,15 @@ fun EditorScreen(
     }
     val voicePlayer = rememberVoicePlayer()
     val voiceRecording = rememberVoiceRecording(pageNoteId, audios?.size ?: 0)
+    // "New voice note": starts once, when the page has the id of the new note. A saved flag, so a
+    // turn of the phone does not start a second recording.
+    var voiceAutoStarted by rememberSaveable(noteKey) { mutableStateOf(false) }
+    LaunchedEffect(pageNoteId, startVoiceRecording) {
+        if (startVoiceRecording && note == null && pageNoteId != null && !voiceAutoStarted) {
+            voiceAutoStarted = true
+            voiceRecording.start()
+        }
+    }
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoScope = rememberCoroutineScope()
 

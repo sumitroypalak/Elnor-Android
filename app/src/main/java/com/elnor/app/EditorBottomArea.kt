@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,9 @@ import androidx.compose.ui.unit.dp
  * memory that the page keeps: the link button shows the last link while it fades out, after the
  * cursor has already left it.
  */
+/** The most room one link button next to the format toolbar takes (a long name is cut with "..."). */
+private val LinkChipMaxWidth = 150.dp
+
 @Composable
 internal fun ColumnScope.EditorBottomArea(
     saveFailed: Boolean,
@@ -89,7 +93,9 @@ internal fun ColumnScope.EditorBottomArea(
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Takes the room that the link buttons leave; what does not fit goes into its "more" menu
             FormatToolbar(
+                modifier = Modifier.weight(1f, fill = false),
                 compact = compactHeight,
                 onBold = onBold,
                 onHeading = onHeading,
@@ -104,7 +110,7 @@ internal fun ColumnScope.EditorBottomArea(
                 NoteLinkChip(
                     name = activeNoteLink.name,
                     onClick = onGoToNote,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.widthIn(max = LinkChipMaxWidth)
                 )
             }
             // The link button fades in and out with a small zoom. While it goes out the
@@ -112,7 +118,7 @@ internal fun ColumnScope.EditorBottomArea(
             if (activeLink != null) lastLink[0] = activeLink
             AnimatedVisibility(
                 visible = activeLink != null,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.widthIn(max = LinkChipMaxWidth),
                 enter = fadeIn(Motion.effects()) + scaleIn(Motion.spatialFast(), initialScale = 0.85f),
                 exit = fadeOut(Motion.effects()) + scaleOut(Motion.spatialFast(), targetScale = 0.85f)
             ) {
