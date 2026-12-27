@@ -344,7 +344,7 @@ private fun ColumnScope.NotesBody(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                ElnorLoadingIndicator()
             }
         } else if (shownPane == NotesPane.EMPTY) {
             Column(

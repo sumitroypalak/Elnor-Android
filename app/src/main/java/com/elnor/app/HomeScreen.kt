@@ -436,7 +436,7 @@ fun ElnorApp(
                 // The page came back after the app was closed: wait for the notes, so the note that
                 // was open is found and not mistaken for a new one
                 Box(Modifier.fillMaxSize().background(bgColor), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    ElnorLoadingIndicator()
                 }
             } else {
                 EditorScreen(

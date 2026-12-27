@@ -153,7 +153,7 @@ private fun ArchiveContent(
                 Modifier.fillMaxSize().background(bgColor),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                ElnorLoadingIndicator()
             }
 
             // The note is gone (deleted or unarchived meanwhile): back to the list
