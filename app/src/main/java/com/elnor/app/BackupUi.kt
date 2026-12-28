@@ -132,7 +132,7 @@ fun BackupScreen(
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult // the user cancelled
         if (!BackupState.tryStart()) return@rememberLauncherForActivityResult // one is running
@@ -140,9 +140,11 @@ fun BackupScreen(
             var result: String? = null
             try {
                 result = try {
-                    val count = withContext(Dispatchers.IO) { writeBackup(context, repository, uri) }
+                    val saved = withContext(Dispatchers.IO) {
+                        FullBackupStore.export(context, FullBackupStore.collect(context), uri)
+                    }
                     resultHaptic = HapticKind.CONFIRM
-                    BackupFormat.exportMessage(count)
+                    saved
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -164,23 +166,30 @@ fun BackupScreen(
             var result: String? = null
             try {
                 result = try {
-                    val text = withContext(Dispatchers.IO) { readBackup(context, uri) }
-                    when (val parsed = BackupFormat.fromJson(text)) {
-                        is BackupParseResult.Failure -> {
-                            resultHaptic = HapticKind.REJECT
-                            parsed.reason.message
-                        }
-                        is BackupParseResult.Success -> {
-                            val idsBefore = repository.exportAll().mapTo(HashSet()) { it.id }
-                            val summary = repository.importNotes(parsed.notes)
-                            if (parsed.locked.isNotEmpty()) {
-                                NoteLocks.keepLocked(
-                                    context,
-                                    BackupFormat.idsToLock(repository.exportAll(), idsBefore, parsed.locked)
-                                )
+                    if (withContext(Dispatchers.IO) { isZip(context, uri) }) {
+                        val (ok, text) = withContext(Dispatchers.IO) { FullBackupStore.restore(context, uri) }
+                        resultHaptic = if (ok) HapticKind.CONFIRM else HapticKind.REJECT
+                        text
+                    } else {
+                        // A .json file from an older version: only notes
+                        val text = withContext(Dispatchers.IO) { readBackup(context, uri) }
+                        when (val parsed = BackupFormat.fromJson(text)) {
+                            is BackupParseResult.Failure -> {
+                                resultHaptic = HapticKind.REJECT
+                                parsed.reason.message
                             }
-                            resultHaptic = HapticKind.CONFIRM
-                            BackupFormat.importMessage(summary, parsed.skipped)
+                            is BackupParseResult.Success -> {
+                                val idsBefore = repository.exportAll().mapTo(HashSet()) { it.id }
+                                val summary = repository.importNotes(parsed.notes)
+                                if (parsed.locked.isNotEmpty()) {
+                                    NoteLocks.keepLocked(
+                                        context,
+                                        BackupFormat.idsToLock(repository.exportAll(), idsBefore, parsed.locked)
+                                    )
+                                }
+                                resultHaptic = HapticKind.CONFIRM
+                                BackupFormat.importMessage(summary, parsed.skipped)
+                            }
                         }
                     }
                 } catch (e: CancellationException) {
@@ -247,22 +256,23 @@ fun BackupScreen(
             }
 
             ActionCard(
-                title = "Back up your notes",
-                description = "Saves all your notes, also the ones in the Trash, into one file. " +
+                title = "Back up everything",
+                description = "Saves notes (also in the Trash), tasks, collections, photos and " +
+                    "voice notes into one .zip file. " +
                     "You choose where it goes, for example Downloads or Google Drive.",
                 buttonLabel = "Save backup file",
                 enabled = !busy,
                 onClick = {
                     uiScope.launch {
                         // No empty backup files: there would be nothing to restore from them
-                        val notes = repository.exportAll()
-                        if (notes.isEmpty()) {
-                            BackupState.showMessage("There are no notes to back up yet.")
+                        val data = withContext(Dispatchers.IO) { FullBackupStore.collect(context) }
+                        if (data.notes.isEmpty() && data.tasks.isEmpty() && data.collections.isEmpty()) {
+                            BackupState.showMessage("There is nothing to back up yet.")
                         } else {
                             // The file holds the text of locked notes too, so it asks to unlock
-                            NoteLocks.guard(context, notes.map { it.id }) {
+                            NoteLocks.guard(context, data.notes.map { it.note.id }) {
                                 AppLock.expectExternalScreen() // the picker is not "leaving" Elnor
-                                exportLauncher.launch(BackupFormat.fileName(System.currentTimeMillis()))
+                                exportLauncher.launch(FullBackup.fileName(System.currentTimeMillis()))
                             }
                         }
                     }
@@ -273,7 +283,7 @@ fun BackupScreen(
 
             ActionCard(
                 title = "Restore from a backup",
-                description = "Adds the notes of a backup file. Notes you already have are never " +
+                description = "Adds what is in a backup file. Notes you already have are never " +
                     "changed or replaced, and a note that is already here is not added twice.",
                 buttonLabel = "Choose backup file",
                 enabled = !busy,
@@ -365,15 +375,11 @@ private fun ActionCard(
     }
 }
 
-/** Writes every note to [uri] as UTF-8 and returns how many notes it wrote. */
-private suspend fun writeBackup(context: Context, repository: NoteRepository, uri: Uri): Int {
-    val notes = repository.exportAll()
-    val json = BackupFormat.toJson(notes, System.currentTimeMillis(), NoteLocks.lockedIds(context))
-    // "wt": an existing file is emptied first, so no old bytes stay at the end of a shorter file
-    val stream = context.contentResolver.openOutputStream(uri, "wt")
-        ?: throw IOException("Cannot open the file for writing")
-    stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-    return notes.size
+/** True when the file at [uri] starts like a zip file (the full backup). */
+private fun isZip(context: Context, uri: Uri): Boolean {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: throw IOException("Cannot open the file for reading")
+    return input.use { it.read() == 'P'.code && it.read() == 'K'.code }
 }
 
 /** Reads the whole file at [uri] as UTF-8 text. Throws if it cannot be opened or is too big. */

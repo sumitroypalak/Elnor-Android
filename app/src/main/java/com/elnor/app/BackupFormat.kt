@@ -134,11 +134,11 @@ object BackupFormat {
     }
 
     /** Null when the entry is damaged: not an object, no time, or no text at all. */
-    private fun readNote(obj: JSONObject?): Note? {
+    internal fun readNote(obj: JSONObject?, allowBlank: Boolean = false): Note? {
         if (obj == null) return null
         val title = stringOrEmpty(obj, "title")
         val body = stringOrEmpty(obj, "body")
-        if (title.isBlank() && body.isBlank()) return null // the app never saves a blank note
+        if (!allowBlank && title.isBlank() && body.isBlank()) return null // the app never saves a blank note
         val updatedAt = longOrNull(obj, "updatedAt") ?: return null
         return Note(
             id = 0L,
@@ -155,7 +155,7 @@ object BackupFormat {
     private fun stringOrEmpty(obj: JSONObject, name: String): String =
         if (!obj.has(name) || obj.isNull(name)) "" else obj.optString(name, "")
 
-    private fun longOrNull(obj: JSONObject, name: String): Long? {
+    internal fun longOrNull(obj: JSONObject, name: String): Long? {
         if (!obj.has(name) || obj.isNull(name)) return null
         return try {
             obj.getLong(name)

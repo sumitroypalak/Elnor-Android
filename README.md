@@ -42,7 +42,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 **Notes on updates**
 
 - Every release and every `latest` build is signed with the same release key, so a new APK installs over the old one and keeps your notes. If you previously installed a build signed with a different key (for example a debug build), Android refuses to update it: back up your notes (Settings > Backup & restore), uninstall the old app once, install the new one and restore.
-- Tasks and collections are not part of Backup & restore yet.
+- Backup & restore saves one `.zip` file with notes, tasks, collections, photos and voice notes. Older `.json` backups can still be restored.
 
 ## Features
 
@@ -51,8 +51,8 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Markdown formatting** with buttons above the keyboard: bold, headings, bullet and numbered lists. The formatting is plain text in the note (`**bold**`, `# Heading`, `- item`), so a note opens fine in any Markdown app.
 - **Checklists** (`- [ ] milk`, `- [x] eggs`). Tap the boxes in the editor or in the preview to tick items; the change is saved at once.
 - **Links between notes:** write `[[Name of a note]]` or pick a note from a list. Tap the link to open it, or create the note if it does not exist yet.
-- **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Backup & restore, Share, Print or the Markdown export yet.
-- **Voice notes:** record your voice into a note (microphone button under the note, the three-dot menu > "Record voice note", or "+" > "Voice note" on the Notes tab, which starts recording in a new note at once), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a wavy progress bar (the wave moves while it plays) and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Music of other apps pauses while you record or play a voice note. Voice notes are not in Backup & restore, Share, Print or the Markdown export yet.
+- **Photos:** add pictures from the camera or the gallery (button under the note, or the three-dot menu > "Add photo"), up to 10 per note. They show as a row under the title; tap one to see it full screen (swipe for the next, double tap to zoom, bin button to remove). No permission is needed. A photo is shrunk to at most 2048 px, saved again as JPEG (this drops the location and time of the original) and stored encrypted. Photos are not in Share, Print or the Markdown export yet.
+- **Voice notes:** record your voice into a note (microphone button under the note, the three-dot menu > "Record voice note", or "+" > "Voice note" on the Notes tab, which starts recording in a new note at once), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a wavy progress bar (the wave moves while it plays) and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Music of other apps pauses while you record or play a voice note. Voice notes are not in Share, Print or the Markdown export yet.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
 - **Find in note** (three-dot menu) with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
@@ -97,9 +97,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 
 **Limitations you should know about**
 
-- Voice notes are not part of Backup & restore either: restoring on a new phone brings back the text, not the recordings. The temporary recording file is not encrypted for the seconds or minutes a recording lasts (Android's recorder needs a plain file); it sits in the app's private cache folder, which other apps cannot open.
-- Photos are not part of Backup & restore: restoring on a new phone brings back the text of the notes, not their photos.
-- **Backup and export files are not encrypted.** The `.json` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
+- **Backup and export files are not encrypted.** The `.zip` backup, `.txt`, `.md` and PDF exports are plain files; keep them somewhere safe. Saving a backup that contains locked notes asks you to unlock first.
 - The App lock relies on the phone's screen lock. Anyone who knows your phone's PIN can open the app.
 - Encryption protects the data at rest. It cannot protect against a rooted or compromised phone, or malware running while the app is unlocked.
 - If the Android Keystore key is lost (for example after some system resets or restores), the encrypted database cannot be read. Make regular backups.

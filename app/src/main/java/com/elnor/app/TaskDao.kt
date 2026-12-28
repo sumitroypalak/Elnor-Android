@@ -17,6 +17,9 @@ interface TaskDao {
     fun observeAll(): Flow<List<TaskEntity>>
 
     /** Returns the new row id. */
+    @Query("SELECT * FROM tasks")
+    suspend fun getAll(): List<TaskEntity>
+
     @Insert
     suspend fun insert(task: TaskEntity): Long
 
