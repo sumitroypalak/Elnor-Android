@@ -46,7 +46,10 @@ class TaskReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun show(context: Context, task: TaskEntity) {
+    internal fun show(context: Context, task: TaskEntity) {
+        val remindAt = task.remindAt ?: return
+        // Already shown, for example as a missed reminder before a delayed alarm arrived
+        if (MissedReminders.wasShown(context, task.id, remindAt)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -79,6 +82,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
             .setContentIntent(open)
             .build()
         NotificationManagerCompat.from(context).notify(task.id.toInt(), notification)
+        MissedReminders.markShown(context, task.id, remindAt)
     }
 
     companion object {

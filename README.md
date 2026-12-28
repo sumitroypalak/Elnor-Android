@@ -63,7 +63,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Pin**, **archive**, **sort** (date or title), **list or grid** view and **multi-select** with bulk actions.
 - **Trash** with Undo for deletions and automatic deletion after 7, 30 (default) or 90 days.
 - **Collections:** folders for both notes and tasks.
-- **Tasks** with check boxes, deadlines and filters (All / Active / Completed), plus optional **reminders** that survive a phone restart.
+- **Tasks** with check boxes, deadlines and filters (All / Active / Completed), plus optional **reminders** that survive a phone restart; one missed while the phone was off is shown after it starts again.
 
 ### Sharing and export
 

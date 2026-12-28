@@ -88,6 +88,8 @@ class ElnorApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // From this moment on a reminder that is missed (phone off) is shown after the restart
+        MissedReminders.since(this)
         // Photos of notes that were deleted for good while the app was closed, and files that were
         // left behind: removed in the background
         NoteImages.cleanUpInBackground(this)
