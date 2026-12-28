@@ -195,6 +195,31 @@ fun BackupScreen(
         }
     }
 
+    val textImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        if (!BackupState.tryStart()) return@rememberLauncherForActivityResult // one is running
+        ApplicationScope.scope.launch {
+            var result: String? = null
+            try {
+                result = try {
+                    val read = withContext(Dispatchers.IO) { readTextFiles(context, uris) }
+                    val summary = repository.importNotes(read.notes)
+                    resultHaptic = if (read.notes.isEmpty()) HapticKind.REJECT else HapticKind.CONFIRM
+                    NoteImport.message(summary, read.skipped)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    resultHaptic = HapticKind.REJECT
+                    "The files could not be imported."
+                }
+            } finally {
+                BackupState.finish(result)
+            }
+        }
+    }
+
     val topBarScroll = rememberLargeTopBarScroll()
     Scaffold(
         modifier = Modifier.nestedScroll(topBarScroll.nestedScrollConnection),
@@ -255,6 +280,21 @@ fun BackupScreen(
                 onClick = {
                     AppLock.expectExternalScreen() // the picker is not "leaving" Elnor
                     importLauncher.launch(arrayOf("*/*"))
+                }
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            ActionCard(
+                title = "Import text files",
+                description = "Makes a note from each .txt or .md file you choose. " +
+                    "Notes you already have are never changed.",
+                buttonLabel = "Choose text files",
+                enabled = !busy,
+                onClick = {
+                    AppLock.expectExternalScreen() // the picker is not "leaving" Elnor
+                    // Many phones do not know the type of .md files, so octet-stream is allowed too
+                    textImportLauncher.launch(arrayOf("text/*", "application/octet-stream"))
                 }
             )
 
