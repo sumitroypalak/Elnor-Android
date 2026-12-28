@@ -113,11 +113,11 @@ class MainActivity : FragmentActivity() {
                     // Auto-save when the app goes to the background, and note when it left
                     Lifecycle.Event.ON_STOP -> {
                         editorViewModel.onStop()
-                        // Rotating the phone is not leaving: an unlocked note stays unlocked
+                        // Rotating the phone is not leaving: the app and an unlocked note stay unlocked
                         if (!isChangingConfigurations) {
                             NoteLocks.onAppStopped(AppLock.externalScreenRecent())
+                            AppLock.onAppStopped()
                         }
-                        AppLock.onAppStopped()
                     }
                     // Back on screen: lock if it was away longer than "Automatically lock"
                     Lifecycle.Event.ON_START -> {
