@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
  * Receives text and pictures from other apps and saves them as a new note, without showing any screen:
  *  - "Share" > Elnor (Intent.ACTION_SEND with text/plain). A subject, if there is one, is the title.
  *  - Select text > "Save to Elnor" in the text selection menu (Intent.ACTION_PROCESS_TEXT).
- *  - "Share" > Elnor with one or more pictures (image/*): they become the photos of one note.
+ *  - "Share" > Elnor with one or more pictures: they become the photos of one note.
  *
  * The note is only written, never shown, so it works while the App lock is on: nothing of the
  * existing notes is revealed. The save runs in [ApplicationScope], so it finishes even though this
