@@ -55,12 +55,12 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - **Voice notes:** record your voice into a note (microphone button under the note, the three-dot menu > "Record voice note", or "+" > "Voice note" on the Notes tab, which starts recording in a new note at once), up to 10 per note and 10 minutes each. They show as rows under the title with play / pause, a wavy progress bar (the wave moves while it plays) and a bin button. Elnor asks for the microphone permission the first time. The recording stops (and is kept) when you leave the app, because Android does not allow recording in the background. The sound is stored encrypted. Music of other apps pauses while you record or play a voice note. Voice notes are not in Backup & restore, Share, Print or the Markdown export yet.
 - **Preview** (eye button): a clean reading page with headings, lists and tappable web links, e-mail addresses and phone numbers.
 - **Tags:** write `#work` or `#কাজ` anywhere in a note. A row of tag buttons on the home screen filters your notes.
-- **Find in note** with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
+- **Find in note** (three-dot menu) with highlighted matches and a counter, **Undo / Redo**, word and character count, "last edited" time, and auto-detected links with Open, Email and Call actions.
 - Full **Bengali** support everywhere: typing, search, word count, find in note, tags and printing.
 
 ### Organizing
 
-- **Pin**, **archive**, **sort** (date or title), **list or grid** view and **multi-select** with bulk actions.
+- **Pin** (in a note: three-dot menu), **archive**, **sort** (date or title), **list or grid** view and **multi-select** with bulk actions.
 - **Trash** with Undo for deletions and automatic deletion after 7, 30 (default) or 90 days.
 - **Collections:** folders for both notes and tasks.
 - **Tasks** with check boxes, deadlines and filters (All / Active / Completed), plus optional **reminders** that survive a phone restart; one missed while the phone was off is shown after it starts again.
