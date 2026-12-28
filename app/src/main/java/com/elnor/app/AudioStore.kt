@@ -86,6 +86,21 @@ internal object AudioStore {
         }
     }
 
+    /** Saves a recording of a backup again, under its old id and encrypted with the key of this phone. */
+    fun restore(context: Context, audioId: String, plain: ByteArray): Boolean {
+        if (!ImageSizing.isImageId(audioId)) return false
+        return try {
+            val target = fileOf(context, audioId)
+            val temp = File(target.parentFile, "$audioId.tmp")
+            temp.writeBytes(AudioCrypto.encrypt(key(context), plain))
+            temp.renameTo(target).also { if (!it) temp.delete() }
+        } catch (_: Exception) {
+            false
+        } catch (_: OutOfMemoryError) {
+            false
+        }
+    }
+
     fun deleteFile(context: Context, audioId: String) {
         if (!ImageSizing.isImageId(audioId)) return
         fileOf(context, audioId).delete()

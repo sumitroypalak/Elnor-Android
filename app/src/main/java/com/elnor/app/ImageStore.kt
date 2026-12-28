@@ -118,6 +118,34 @@ internal object ImageStore {
         }
     }
 
+    /** The JPEG bytes of a photo, not encrypted (for the backup), or null. */
+    fun readPlain(context: Context, imageId: String): ByteArray? {
+        if (!ImageSizing.isImageId(imageId)) return null
+        return try {
+            val file = fileOf(context, imageId)
+            if (!file.isFile) null else ImageCrypto.decrypt(key(context), file.readBytes())
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
+    }
+
+    /** Saves a photo of a backup again, under its old id and encrypted with the key of this phone. */
+    fun restore(context: Context, imageId: String, plain: ByteArray): Boolean {
+        if (!ImageSizing.isImageId(imageId)) return false
+        return try {
+            val target = fileOf(context, imageId)
+            val temp = File(target.parentFile, "$imageId.tmp")
+            temp.writeBytes(ImageCrypto.encrypt(key(context), plain))
+            temp.renameTo(target).also { if (!it) temp.delete() }
+        } catch (_: Exception) {
+            false
+        } catch (_: OutOfMemoryError) {
+            false
+        }
+    }
+
     fun deleteFile(context: Context, imageId: String) {
         if (!ImageSizing.isImageId(imageId)) return
         fileOf(context, imageId).delete()

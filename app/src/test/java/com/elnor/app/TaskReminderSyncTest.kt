@@ -41,6 +41,8 @@ class TaskReminderSyncTest {
         override suspend fun withPassedReminder(since: Long, now: Long): List<TaskEntity> =
             rows.value.filter { it.completedAt == null && (it.remindAt ?: 0L) in (since + 1)..now }
 
+        override suspend fun getAll(): List<TaskEntity> = rows.value
+
         override suspend fun setCompletedAt(id: Long, completedAt: Long?) {
             rows.value = rows.value.map { if (it.id == id) it.copy(completedAt = completedAt) else it }
         }
