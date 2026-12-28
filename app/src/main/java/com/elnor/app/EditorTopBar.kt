@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -20,7 +19,7 @@ import androidx.compose.ui.unit.dp
 // The top bar of the note page (split out of EditorScreen.kt, nothing changed in how it works).
 
 /**
- * Back arrow, Undo / Redo, Find, Preview, Pin and the three-dot menu (Copy, Share, Print / Save as PDF,
+ * Back arrow, Undo / Redo, Preview and the three-dot menu (Find in note, Pin, Copy, Share, Print / Save as PDF,
  * Save as a file, Delete).
  *
  * The bar only draws and reports clicks: the page ([EditorScreen]) owns the text and does the work
@@ -82,19 +81,13 @@ internal fun EditorTopBar(
             }
         },
         actions = {
-            // Undo, Redo and Find work on the text field, which is not there in the preview
+            // Undo and Redo work on the text field, which is not there in the preview
             if (!previewMode) {
                 IconButton(onClick = onUndo, enabled = canUndo) {
                     Icon(UndoIcon, contentDescription = "Undo")
                 }
                 IconButton(onClick = onRedo, enabled = canRedo) {
                     Icon(RedoIcon, contentDescription = "Redo")
-                }
-                // Find in note: only when there is some text to look in
-                if (bodyText.isNotEmpty()) {
-                    IconButton(onClick = onFind) {
-                        Icon(Icons.Default.Search, contentDescription = "Find in note")
-                    }
                 }
             }
             // Preview (an eye): the note as a reading page, with the formatting marks hidden. In the
@@ -109,20 +102,9 @@ internal fun EditorTopBar(
                     }
                 }
             }
-            // Pin: a solid blue pin when the note is pinned, a line pin when it is not
-            if (canPin) {
-                IconButton(onClick = onTogglePin) {
-                    Icon(
-                        if (pinned) PinIcon else PinOutlineIcon,
-                        contentDescription = if (pinned) "Unpin note" else "Pin note",
-                        tint = if (pinned) MaterialTheme.colorScheme.primary
-                        else LocalContentColor.current
-                    )
-                }
-            }
             // The title and the text that are on the screen now (also if not saved yet)
             val copyText = noteTextForCopy(title, bodyText)
-            // One three-dot menu: Add photo, Record voice note, Copy, Share, Save as a file, and Delete
+            // One three-dot menu: Find in note, Pin, Add photo, Record voice note, Copy, Share, Save as a file, and Delete
             run {
                 Box {
                     IconButton(onClick = { moreMenuOpen = true }) {
@@ -132,6 +114,25 @@ internal fun EditorTopBar(
                         expanded = moreMenuOpen,
                         onDismissRequest = { moreMenuOpen = false }
                     ) {
+                        // Find works on the text field: only while editing, and with text to look in
+                        if (!previewMode && bodyText.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("Find in note") },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    onFind()
+                                }
+                            )
+                        }
+                        if (canPin) {
+                            DropdownMenuItem(
+                                text = { Text(if (pinned) "Unpin note" else "Pin note") },
+                                onClick = {
+                                    moreMenuOpen = false
+                                    onTogglePin()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("Add photo") },
                             onClick = {
