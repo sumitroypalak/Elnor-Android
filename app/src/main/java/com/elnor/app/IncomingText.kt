@@ -21,3 +21,11 @@ fun buildIncomingNote(subject: CharSequence?, text: CharSequence?): IncomingNote
     if (title.isEmpty() && body.isEmpty()) return null
     return IncomingNote(title = title, body = body)
 }
+
+/** What is said after pictures were shared into Elnor: [added] of the [shared] ones were saved. */
+fun sharedImagesMessage(added: Int, shared: Int): String = when {
+    added == 0 -> "Could not save the photos"
+    added < shared -> "Saved $added of $shared photos to Elnor"
+    added == 1 -> "Photo saved to Elnor"
+    else -> "$added photos saved to Elnor"
+}

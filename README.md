@@ -70,7 +70,7 @@ Every release has a version number (`v1.0.0`, `v1.1.0`, ...) and stays on the [R
 - Share, copy, or **save a note as `.txt` or `.md`**.
 - **Import `.txt` and `.md` files** (Settings > Backup & restore > Import text files), several at once; UTF-8, up to 500 KB each.
 - **Print or save as PDF** through Android's own print screen.
-- **Save text from other apps:** "Share" > Elnor, or "Save to Elnor" in the text-selection menu.
+- **Save text and photos from other apps:** "Share" > Elnor (up to 10 photos make one note), or "Save to Elnor" in the text-selection menu.
 - **Quick note:** a launcher shortcut and a Quick Settings tile open an empty note at once.
 
 ### Look and feel
