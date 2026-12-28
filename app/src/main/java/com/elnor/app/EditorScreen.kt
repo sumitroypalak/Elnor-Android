@@ -487,7 +487,22 @@ fun EditorScreen(
                 },
                 lastEdited = lastEdited,
                 bodyValue = bodyValue,
-                onBodyChange = {
+                onBodyChange = onBodyChange@{
+                    // A tap on a box ticks or unticks it. The cursor stays where it was, so the
+                    // same box can be tapped again.
+                    if (it.text == bodyValue.text && it.selection.collapsed) {
+                        val line = MarkdownFormat.tappedCheckLine(
+                            it.text, bodyValue.selection.start, it.selection.start
+                        )
+                        val newText = line?.let { n -> MarkdownFormat.toggleCheck(it.text, n) }
+                        if (newText != null) {
+                            haptic(HapticKind.TICK)
+                            val selection = bodyValue.selection
+                            bodyValue = TextFieldValue(newText, selection)
+                            viewModel.onBodyChange(newText, selection.start, selection.end)
+                            return@onBodyChange
+                        }
+                    }
                     // Enter inside a list starts the next item (or ends the list on an empty item)
                     val listEdit = if (it.selection.collapsed) {
                         MarkdownFormat.afterNewline(bodyValue.text, it.text, it.selection.start)
