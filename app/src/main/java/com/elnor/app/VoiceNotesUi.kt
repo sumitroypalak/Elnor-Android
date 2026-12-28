@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.media.MediaRecorder
@@ -225,6 +226,9 @@ internal class VoiceRecordingState(private val appContext: Context) {
     private var startedAt = 0L
     private var noteIdAtStart: Long? = null
 
+    /** Keeps music of other apps out of the recording. */
+    private val audioFocus = VoiceAudioFocus(appContext, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+
     /** The record button was pressed. */
     fun start() {
         if (isRecording) return
@@ -256,6 +260,8 @@ internal class VoiceRecordingState(private val appContext: Context) {
         if (isRecording) return
         val out = AudioStore.newRecordingFile(appContext)
         val r = newRecorder()
+        // Recorded also when the focus is refused: the recorder itself fails if the microphone is taken
+        audioFocus.request()
         try {
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -275,6 +281,7 @@ internal class VoiceRecordingState(private val appContext: Context) {
         } catch (_: Exception) {
             // The microphone is in use (a call, another recorder) or not there
             runCatching { r.release() }
+            audioFocus.abandon()
             out.delete()
             voiceToast(appContext, "Could not start recording. Is the microphone in use?")
             return
@@ -313,6 +320,7 @@ internal class VoiceRecordingState(private val appContext: Context) {
             stopped = false // nothing was recorded yet
         }
         runCatching { r.release() }
+        audioFocus.abandon()
         if (out == null) return
 
         if (!save) {
@@ -441,6 +449,8 @@ internal class VoicePlayer(private val appContext: Context, private val scope: C
     private var player: MediaPlayer? = null
     private var loading: Job? = null
     private var ticker: Job? = null
+    private val audioFocus =
+        VoiceAudioFocus(appContext, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) { pauseIfPlaying() }
 
     /** The play button of a voice note: starts it, or pauses / continues it when it is the current one. */
     fun toggle(audioId: String) {
@@ -472,11 +482,7 @@ internal class VoicePlayer(private val appContext: Context, private val scope: C
                 )
                 p.setDataSource(BytesDataSource(bytes))
                 p.setOnPreparedListener {
-                    if (player === it) {
-                        it.start()
-                        isPlaying = true
-                        startTicker()
-                    }
+                    if (player === it) resume(it)
                 }
                 p.setOnCompletionListener { if (player === it) stop() }
                 p.setOnErrorListener { mp, _, _ ->
@@ -494,9 +500,14 @@ internal class VoicePlayer(private val appContext: Context, private val scope: C
         runCatching { p.pause() }
         isPlaying = false
         ticker?.cancel()
+        audioFocus.abandon()
     }
 
     private fun resume(p: MediaPlayer) {
+        if (!audioFocus.request()) {
+            voiceToast(appContext, "Cannot play now. Is a call in progress?")
+            return
+        }
         runCatching { p.start() }
         isPlaying = true
         startTicker()
@@ -531,6 +542,7 @@ internal class VoicePlayer(private val appContext: Context, private val scope: C
             runCatching { p.release() }
         }
         player = null
+        audioFocus.abandon()
         isPlaying = false
         positionMs = 0L
         currentId = null
