@@ -25,8 +25,19 @@ class ReminderRestoreReceiver : BroadcastReceiver() {
             try {
                 val scheduler = AlarmReminderScheduler(appContext)
                 val now = System.currentTimeMillis()
-                ElnorDatabase.get(appContext).taskDao().withUpcomingReminder(now).forEach { task ->
+                val dao = ElnorDatabase.get(appContext).taskDao()
+                dao.withUpcomingReminder(now).forEach { task ->
                     task.remindAt?.let { scheduler.schedule(task.id, task.title, it) }
+                }
+                // Reminders whose time passed while the phone was off
+                val since = MissedReminders.since(appContext)
+                val receiver = TaskReminderReceiver()
+                dao.withPassedReminder(since, now).forEach { task ->
+                    val remindAt = task.remindAt ?: return@forEach
+                    val shown = MissedReminders.wasShown(appContext, task.id, remindAt)
+                    if (MissedReminders.isMissed(remindAt, now, since, shown)) {
+                        receiver.show(appContext, task)
+                    }
                 }
             } finally {
                 result.finish()

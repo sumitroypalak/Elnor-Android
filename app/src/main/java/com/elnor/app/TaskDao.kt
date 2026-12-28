@@ -36,6 +36,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE completedAt IS NULL AND remindAt IS NOT NULL AND remindAt > :now")
     suspend fun withUpcomingReminder(now: Long): List<TaskEntity>
 
+    /** Every open task whose reminder time is after [since] and not after [now]. */
+    @Query("SELECT * FROM tasks WHERE completedAt IS NULL AND remindAt > :since AND remindAt <= :now")
+    suspend fun withPassedReminder(since: Long, now: Long): List<TaskEntity>
+
     /** [completedAt] is the time it was checked off, or null to open the task again. */
     @Query("UPDATE tasks SET completedAt = :completedAt WHERE id = :id")
     suspend fun setCompletedAt(id: Long, completedAt: Long?)
