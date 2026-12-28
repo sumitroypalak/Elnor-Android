@@ -328,6 +328,22 @@ object MarkdownFormat {
         return text.substring(0, sign) + (if (ticked) " " else "x") + text.substring(sign + 1)
     }
 
+    /**
+     * The line whose box was tapped in the editor, or null. A tap only moves the cursor, so a tap
+     * on a box is a cursor that lands in the "- [ ]" at the start of a checklist line. A move of
+     * one character (arrow keys, sliding on the space bar) is not a tap.
+     */
+    fun tappedCheckLine(text: String, oldCursor: Int, newCursor: Int): Int? {
+        if (newCursor !in 0..text.length || kotlin.math.abs(newCursor - oldCursor) <= 1) return null
+        // The first place is its own case: there is no character before it to search from
+        val start = if (newCursor == 0) 0 else text.lastIndexOf('\n', newCursor - 1) + 1
+        val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+        val match = CHECK.find(text.substring(start, end)) ?: return null
+        val afterBox = match.groups[2]!!.range.first + 2
+        if (newCursor - start > afterBox) return null
+        return text.substring(0, start).count { it == '\n' }
+    }
+
     /** How many checklist items [text] has ([total]) and how many of them are ticked ([done]). */
     data class ChecklistProgress(val done: Int, val total: Int)
 

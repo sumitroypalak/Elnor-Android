@@ -12,6 +12,24 @@ class ChecklistTest {
 
     private fun edit(text: String, start: Int, end: Int) = TextEdit(text, start, end)
 
+    // ---- a tap on a box in the editor ----
+
+    @Test
+    fun a_cursor_that_lands_on_a_box_is_a_tap() {
+        val text = "- [ ] milk\n- [x] eggs"
+        assertEquals(0, MarkdownFormat.tappedCheckLine(text, 20, 0))
+        assertEquals(0, MarkdownFormat.tappedCheckLine(text, 20, 5))
+        assertEquals(1, MarkdownFormat.tappedCheckLine(text, 0, 14))
+    }
+
+    @Test
+    fun the_item_text_and_small_cursor_moves_are_not_a_tap() {
+        val text = "- [ ] milk\nplain line"
+        assertNull(MarkdownFormat.tappedCheckLine(text, 20, 6))
+        assertNull(MarkdownFormat.tappedCheckLine(text, 6, 5))
+        assertNull(MarkdownFormat.tappedCheckLine(text, 0, 13))
+    }
+
     // ---- how it is shown in the editor ----
 
     @Test
