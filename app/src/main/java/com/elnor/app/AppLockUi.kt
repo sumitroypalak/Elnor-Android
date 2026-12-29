@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -184,7 +183,7 @@ fun AppLockScreen(onBack: () -> Unit) {
     }
 
     if (showSetupDialog) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { showSetupDialog = false },
             title = { Text("Set up a screen lock", fontWeight = FontWeight.Bold) },
             text = {

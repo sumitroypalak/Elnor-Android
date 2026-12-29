@@ -208,7 +208,7 @@ fun TasksScreen(
 
     val toDelete = allTasks.firstOrNull { it.id == deleteId }
     if (toDelete != null) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { deleteId = null },
             title = { Text("Delete this task?") },
             text = { Text("\"${toDelete.title}\" will be deleted for good.") },
@@ -225,7 +225,7 @@ fun TasksScreen(
     }
 
     if (confirmClear) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("Clear completed tasks?") },
             text = {
@@ -370,7 +370,7 @@ private fun TaskEditDialog(
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val canSave = title.isNotBlank()
 
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "New task" else "Edit task") },
         text = {
@@ -475,7 +475,7 @@ private fun TaskEditDialog(
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = (dueDate ?: today.toEpochDay()) * MILLIS_PER_DAY
         )
-        DatePickerDialog(
+        LockAwareDatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
                 TextButton(onClick = {

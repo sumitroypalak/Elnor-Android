@@ -110,7 +110,7 @@ internal fun EditorTopBar(
                     IconButton(onClick = { moreMenuOpen = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "More options")
                     }
-                    DropdownMenu(
+                    LockAwareDropdownMenu(
                         expanded = moreMenuOpen,
                         onDismissRequest = { moreMenuOpen = false }
                     ) {

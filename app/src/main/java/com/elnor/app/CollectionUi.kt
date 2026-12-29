@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -54,7 +53,7 @@ fun CollectionNameDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -94,7 +93,7 @@ fun CollectionChooserDialog(
     onNew: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Move to collection") },
         text = {

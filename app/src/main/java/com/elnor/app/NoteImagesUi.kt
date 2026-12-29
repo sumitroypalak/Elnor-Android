@@ -28,7 +28,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,7 +64,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -201,7 +199,7 @@ internal fun PhotoViewer(
     var zoomed by remember { mutableStateOf(false) }
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
-    Dialog(
+    LockAwareDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
@@ -242,7 +240,7 @@ internal fun PhotoViewer(
     }
 
     if (confirmRemove) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text("Remove this photo?") },
             text = { Text("It is taken out of this note and cannot be brought back.") },
@@ -390,7 +388,7 @@ internal fun rememberPhotoAdder(noteId: Long?, onChanged: (Int) -> Unit): PhotoA
     }
 
     if (chooserOpen) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { chooserOpen = false },
             title = { Text("Add photo") },
             text = {
