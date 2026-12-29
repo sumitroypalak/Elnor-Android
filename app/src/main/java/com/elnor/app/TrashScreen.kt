@@ -250,7 +250,7 @@ internal fun TrashScreen(
 
     val deleteId = pendingDeleteId
     if (deleteId != null) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text("Delete forever?", fontWeight = FontWeight.Bold) },
             text = { Text("This note will be permanently deleted. This cannot be undone.") },
@@ -277,7 +277,7 @@ internal fun TrashScreen(
 
     // The selected notes, deleted for good (always asks, it cannot be undone)
     if (confirmDeleteSelected) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { confirmDeleteSelected = false },
             title = { Text("Delete forever?", fontWeight = FontWeight.Bold) },
             text = { Text(deleteForeverQuestion(selection.size)) },
@@ -305,7 +305,7 @@ internal fun TrashScreen(
     }
 
     if (confirmEmpty) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { confirmEmpty = false },
             title = { Text("Empty trash?", fontWeight = FontWeight.Bold) },
             text = {

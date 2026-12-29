@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -393,7 +392,7 @@ internal fun VoiceRecordingDialog(state: VoiceRecordingState) {
             delay(200)
         }
     }
-    AlertDialog(
+    LockAwareAlertDialog(
         // Back and a tap outside do nothing: a recording is only ended with a button
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -651,7 +650,7 @@ internal fun NoteAudiosList(
 
     val asking = removeId
     if (asking != null) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { removeId = null },
             title = { Text("Delete this voice note?") },
             text = { Text("The recording is removed from this note for good.") },

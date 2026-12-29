@@ -211,7 +211,7 @@ fun SettingsScreen(
             }
 
             if (pendingShorter != null) {
-                AlertDialog(
+                LockAwareAlertDialog(
                     onDismissRequest = { pendingShorterStorage = null },
                     title = { Text("Keep deleted notes for ${pendingShorter.label()}?", fontWeight = FontWeight.Bold) },
                     text = {
@@ -364,7 +364,7 @@ private fun ThemeDialog(
     onSelect: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Choose theme", fontWeight = FontWeight.Bold) },
         text = {
@@ -411,7 +411,7 @@ private fun TrashRetentionDialog(
     onSelect: (TrashRetention) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Keep deleted notes for", fontWeight = FontWeight.Bold) },
         text = {
@@ -461,7 +461,7 @@ private fun FontSizeDialog(
     // The dialog itself is drawn in the size that is chosen now, so a row's own size is its scale
     // divided by the current scale, times the text size of the dialog
     val base = MaterialTheme.typography.bodyLarge
-    AlertDialog(
+    LockAwareAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Font size", fontWeight = FontWeight.Bold) },
         text = {

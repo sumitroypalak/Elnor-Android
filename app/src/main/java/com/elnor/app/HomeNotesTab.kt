@@ -288,7 +288,7 @@ private fun NotesHeaderRow(
                 ) {
                     Icon(SortIcon, contentDescription = "Sort notes")
                 }
-                DropdownMenu(
+                LockAwareDropdownMenu(
                     expanded = sortMenuOpen,
                     onDismissRequest = { sortMenuOpen = false }
                 ) {

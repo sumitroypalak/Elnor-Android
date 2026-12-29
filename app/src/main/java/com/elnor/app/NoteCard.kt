@@ -202,7 +202,7 @@ private fun NoteOverflowMenu(
                 else Color(0xFF454559)
             )
         }
-        DropdownMenu(
+        LockAwareDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {

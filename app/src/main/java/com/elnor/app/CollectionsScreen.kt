@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -380,7 +379,7 @@ private fun CollectionDetail(
         )
     }
     if (confirmDelete) {
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this collection?") },
             text = {

@@ -21,9 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -112,7 +110,7 @@ fun ReminderSection(
     if (stage == 1) {
         // Same trick as the deadline: the date picker works with the UTC midnight of the day.
         val dateState = rememberDatePickerState(initialSelectedDateMillis = pickedDay * MILLIS_PER_DAY)
-        DatePickerDialog(
+        LockAwareDatePickerDialog(
             onDismissRequest = { stage = 0 },
             confirmButton = {
                 TextButton(onClick = {
@@ -139,7 +137,7 @@ fun ReminderSection(
             initialMinute = if (startMillis == now + 3_600_000L) 0 else ReminderTime.minuteOf(startMillis, zone),
             is24Hour = is24Hour
         )
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { stage = 0 },
             title = { Text(formatDueDate(pickedDay, today)) },
             text = {

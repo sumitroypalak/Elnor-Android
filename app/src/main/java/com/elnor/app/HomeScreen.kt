@@ -320,7 +320,7 @@ fun ElnorApp(
     }
 
     createLinkName?.let { missing ->
-        AlertDialog(
+        LockAwareAlertDialog(
             onDismissRequest = { createLinkName = null },
             title = { Text("Note not found") },
             text = { Text("There is no note named \"$missing\". Create it?") },
