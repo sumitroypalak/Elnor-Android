@@ -67,8 +67,12 @@ fun EditorScreen(
     val compactHeight = LocalWindowClass.current.compactHeight
     val noteKey = note?.id ?: -1L
 
-    var title by rememberSaveable(noteKey) { mutableStateOf(note?.title ?: initialTitle) }
-    var bodyValue by rememberSaveable(noteKey, stateSaver = TextFieldValue.Saver) {
+    // A long title or text is not put into the saved state itself (see LargeText.kt)
+    val context = LocalContext.current
+    var title by rememberSaveable(noteKey, stateSaver = remember { titleSaver(context) }) {
+        mutableStateOf(note?.title ?: initialTitle)
+    }
+    var bodyValue by rememberSaveable(noteKey, stateSaver = remember { bodySaver(context) }) {
         val text = note?.body ?: initialBody
         // cursor starts at the end of the existing text
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
@@ -79,7 +83,6 @@ fun EditorScreen(
     var previewMode by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val bodyFocus = remember { FocusRequester() }
-    val context = LocalContext.current
     // Light vibrations (follow Settings > Haptic feedback)
     val haptic = rememberHaptic()
 
