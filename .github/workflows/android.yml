@@ -181,12 +181,13 @@ jobs:
           apk=$(ls apk/*.apk | head -n 1)
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           size=$(du -h "$apk" | cut -f1)
+          # The debug key is public, so a debug APK is never published: anyone could sign an "update"
           case "$(basename "$apk")" in
-            *release*) kind="Release build (signed)" ;;
-            *) kind="Debug build" ;;
+            *release*) ;;
+            *) echo "::error::The build is not the signed release APK, so it is not published."; exit 1 ;;
           esac
           cat > notes.md <<EOF
-          ${kind} of Elnor from commit ${GITHUB_SHA::7} (${size}).
+          Release build (signed) of Elnor from commit ${GITHUB_SHA::7} (${size}).
 
           Download \`$(basename "$apk")\` below, open it on the phone and install it (the phone asks once to allow installing from this source). Needs Android 8.0 or newer.
 
