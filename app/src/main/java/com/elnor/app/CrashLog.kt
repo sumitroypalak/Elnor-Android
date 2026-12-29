@@ -7,6 +7,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Keeps the reason of the last crash, so the app can show it at the next start (see
@@ -96,5 +98,7 @@ class ElnorApplication : Application() {
         // Same for voice notes, and plain recordings that a crash left in the cache (no recording can
         // be running at the start of the app, so even a fresh leftover goes)
         NoteAudios.cleanUpInBackground(this, tempGraceMs = 0L)
+        // And plain camera photos that were never imported
+        ApplicationScope.scope.launch(Dispatchers.IO) { CameraCache.cleanUp(cacheDir) }
     }
 }
