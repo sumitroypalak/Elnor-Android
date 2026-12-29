@@ -3,6 +3,7 @@
 package com.elnor.app
 
 import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
@@ -65,6 +66,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -344,6 +347,15 @@ internal class VoiceRecordingState(private val appContext: Context) {
     }
 }
 
+/** Holds the recording of the activity, so it outlives a turn of the phone. */
+internal class VoiceRecordingViewModel(application: Application) : AndroidViewModel(application) {
+    val state = VoiceRecordingState(application)
+
+    override fun onCleared() {
+        state.finish(save = true, announce = true)
+    }
+}
+
 /**
  * The recording state of the note page. [noteId] and [audioCount] are the note the voice notes go
  * to, and how many it has. Ends (and keeps) a recording when the app goes to the background or the
@@ -352,7 +364,12 @@ internal class VoiceRecordingState(private val appContext: Context) {
 @Composable
 internal fun rememberVoiceRecording(noteId: Long?, audioCount: Int): VoiceRecordingState {
     val context = LocalContext.current
-    val state = remember { VoiceRecordingState(context.applicationContext) }
+    // Kept in a ViewModel, so a recording goes on while the phone is turned
+    val activity = context.findFragmentActivity()
+    val state = remember {
+        activity?.let { ViewModelProvider(it)[VoiceRecordingViewModel::class.java].state }
+            ?: VoiceRecordingState(context.applicationContext)
+    }
     SideEffect {
         state.noteId = noteId
         state.audioCount = audioCount
@@ -370,13 +387,17 @@ internal fun rememberVoiceRecording(noteId: Long?, audioCount: Int): VoiceRecord
 
     DisposableEffect(state) {
         val owner = context.findLifecycleOwner()
+        // Turning the phone rebuilds the page: that is not leaving it
+        fun leave() {
+            if (activity?.isChangingConfigurations != true) state.finish(save = true, announce = true)
+        }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) state.finish(save = true, announce = true)
+            if (event == Lifecycle.Event.ON_STOP) leave()
         }
         owner?.lifecycle?.addObserver(observer)
         onDispose {
             owner?.lifecycle?.removeObserver(observer)
-            state.finish(save = true, announce = true)
+            leave()
         }
     }
     return state

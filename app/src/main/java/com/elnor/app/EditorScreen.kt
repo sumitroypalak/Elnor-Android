@@ -377,7 +377,10 @@ fun EditorScreen(
     LaunchedEffect(photoIds != null, openNoteId) {
         photoIds?.let { viewModel.imagesLoaded(it.size) }
     }
-    val photoAdder = rememberPhotoAdder(pageNoteId) { count -> viewModel.imagesChanged(count) }
+    val photoAdder = rememberPhotoAdder(pageNoteId) { id, count ->
+        // The import may end after another note was opened: its count is not for that one
+        if (viewModel.openNoteId.value == id) viewModel.imagesChanged(count)
+    }
     // The voice notes of this note, also kept apart from the text. The number read from the database
     // tells the ViewModel (a first number is the starting count, a later change saves the note).
     val audios = rememberNoteAudios(pageNoteId)

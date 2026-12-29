@@ -42,7 +42,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -314,9 +313,8 @@ internal class PhotoAdder(val open: () -> Unit)
  * user chose. The picture is made smaller and encrypted at once ([ImageStore]).
  */
 @Composable
-internal fun rememberPhotoAdder(noteId: Long?, onChanged: (Int) -> Unit): PhotoAdder {
+internal fun rememberPhotoAdder(noteId: Long?, onChanged: (Long, Int) -> Unit): PhotoAdder {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val currentNoteId by rememberUpdatedState(noteId)
     val currentOnChanged by rememberUpdatedState(onChanged)
     var chooserOpen by rememberSaveable { mutableStateOf(false) }
@@ -329,14 +327,16 @@ internal fun rememberPhotoAdder(noteId: Long?, onChanged: (Int) -> Unit): PhotoA
 
     fun importPhoto(uri: Uri, thenDelete: File?) {
         val id = currentNoteId
-        scope.launch {
+        val appContext = context.applicationContext
+        // Not the page's scope: turning the phone would cancel the import half-way
+        ApplicationScope.scope.launch(Dispatchers.Main) {
             try {
                 if (id == null) {
                     toast("Could not add the photo")
                     return@launch
                 }
-                when (val result = NoteImages.add(context, id, uri)) {
-                    is AddPhotoResult.Added -> currentOnChanged(result.count)
+                when (val result = NoteImages.add(appContext, id, uri)) {
+                    is AddPhotoResult.Added -> currentOnChanged(id, result.count)
                     AddPhotoResult.TooMany ->
                         toast("A note can have up to ${NoteImages.MAX_PER_NOTE} photos")
                     AddPhotoResult.Failed -> toast("Could not add the photo")
