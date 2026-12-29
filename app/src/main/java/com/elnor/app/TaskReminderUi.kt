@@ -3,8 +3,13 @@
 package com.elnor.app
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,10 +38,12 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
@@ -47,7 +54,9 @@ private const val MILLIS_PER_DAY = 86_400_000L
 /**
  * The "Reminder" part of the task dialog: a button that opens the date picker and then the time
  * picker, the chosen time with a button to remove it, and the question for the notification
- * permission (Android 13 and newer) the first time a reminder is set.
+ * permission (Android 13 and newer) the first time a reminder is set. When the permission for
+ * exact alarms is missing (it is off by default from Android 14), a hint with a button to the
+ * phone's settings is shown under the reminder.
  *
  * [remindAt] is the moment of the reminder (see [TaskEntity.remindAt]) or null; [dueDate] is the
  * deadline of the task, offered as the first day of the date picker.
@@ -66,6 +75,13 @@ fun ReminderSection(
     // 0 = nothing open, 1 = date picker, 2 = time picker for [pickedDay]
     var stage by rememberSaveable { mutableStateOf(0) }
     var pickedDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
+
+    // Asked again when the window gets the focus back, for example from the phone's settings
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val exactAllowed = remember(focused) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -104,6 +120,14 @@ fun ReminderSection(
                 Spacer(Modifier.width(6.dp))
                 Text("Remove reminder")
             }
+        }
+        if (remindAt != null && !exactAllowed) {
+            Text(
+                "The reminder may arrive late. Allow \"Alarms & reminders\" to get it on time.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            TextButton(onClick = { openExactAlarmSettings(context) }) { Text("Allow") }
         }
     }
 
@@ -164,5 +188,18 @@ fun ReminderSection(
             },
             dismissButton = { TextButton(onClick = { stage = 1 }) { Text("Back") } }
         )
+    }
+}
+
+/** Opens the phone's "Alarms & reminders" page of Elnor. */
+private fun openExactAlarmSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    AppLock.expectExternalScreen() // the settings page is not "leaving" Elnor
+    val intent = Intent(
+        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+        Uri.parse("package:${context.packageName}")
+    )
+    runCatching { context.startActivity(intent) }.onFailure {
+        Toast.makeText(context, "Could not open the settings", Toast.LENGTH_SHORT).show()
     }
 }
