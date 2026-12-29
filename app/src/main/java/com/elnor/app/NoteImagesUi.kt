@@ -360,7 +360,7 @@ internal fun rememberPhotoAdder(noteId: Long?, onChanged: (Long, Int) -> Unit): 
     }
 
     fun takePhoto() {
-        val folder = File(context.cacheDir, "camera").apply { mkdirs() }
+        val folder = File(context.cacheDir, CameraCache.FOLDER).apply { mkdirs() }
         val file = File(folder, "photo_${System.currentTimeMillis()}.jpg")
         val uri = try {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
