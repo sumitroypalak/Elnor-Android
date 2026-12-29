@@ -53,6 +53,18 @@ internal object DatabaseEncryption {
     }
 
     /**
+     * The app can be killed in [encryptInPlace] after the old file was moved aside and before the
+     * encrypted copy took its place. Then there is no database, but all notes are in ".plain-old".
+     * It is moved back, so it is encrypted again instead of an empty database being made.
+     */
+    fun restoreInterrupted(file: File) {
+        val old = File(file.path + ".plain-old")
+        if (stateOf(file) != State.MISSING || stateOf(old) != State.PLAINTEXT) return
+        // Going on without it would make an empty database, so a failure stops here
+        check(old.renameTo(file)) { "Could not restore the old database" }
+    }
+
+    /**
      * The passphrase to open the database [dbName] with, or null when the database could not be
      * encrypted (yet) and must be opened as an ordinary file.
      * Throws [DatabaseKey.KeyLostException] when the database is encrypted and its key is gone.
@@ -60,6 +72,7 @@ internal object DatabaseEncryption {
     fun prepare(context: Context, dbName: String): ByteArray? {
         loadLibrary()
         val file = context.getDatabasePath(dbName)
+        restoreInterrupted(file)
         return when (stateOf(file)) {
             State.MISSING -> DatabaseKey.passphrase(context, mayCreate = true, replaceIfLost = true)
             State.ENCRYPTED -> DatabaseKey.passphrase(context, mayCreate = false)
