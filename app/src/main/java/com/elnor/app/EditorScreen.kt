@@ -111,11 +111,24 @@ fun EditorScreen(
 
     // Links in the text (web, e-mail, phone). They are shown in the link colour. While the cursor is
     // inside one and the text field has the focus, a button above the keyboard opens it.
-    val links = remember(bodyValue.text) { LinkDetector.find(bodyValue.text) }
+    // Searched line by line, so that typing in a long note only searches the changed line again
+    val linkMemo = remember {
+        LineMemo(LinkDetector::find) { it, by -> it.copy(start = it.start + by, end = it.end + by) }
+    }
+    val formatMemo = remember {
+        LineMemo(MarkdownFormat::parse) { it, by -> it.copy(start = it.start + by, end = it.end + by) }
+    }
+    val tagMemo = remember {
+        LineMemo(TagDetector::find) { it, by -> it.copy(start = it.start + by, end = it.end + by) }
+    }
+    val noteLinkMemo = remember {
+        LineMemo(NoteLinks::find) { it, by -> it.copy(start = it.start + by, end = it.end + by) }
+    }
+    val links = remember(bodyValue.text) { linkMemo.findAll(bodyValue.text) }
     val linkColor = MaterialTheme.colorScheme.primary
     // Formatting (bold, headings, lists) is written as Markdown in the text itself. The editor shows
     // it styled and keeps the marks visible but dimmed.
-    val formatSpans = remember(bodyValue.text) { MarkdownFormat.parse(bodyValue.text) }
+    val formatSpans = remember(bodyValue.text) { formatMemo.findAll(bodyValue.text) }
     val markerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f)
     // The places of the searched word in the text (none while Find is closed)
     val findMatches = remember(bodyValue.text, findOpen, findQuery) {
@@ -124,10 +137,10 @@ fun EditorScreen(
     // The chosen place. Kept inside the list, because the text can get shorter while typing.
     val findIndex = if (findMatches.isEmpty()) -1 else findCurrent.coerceIn(0, findMatches.lastIndex)
     // Tags (#work) in the text are shown in the link colour (see Tags.kt)
-    val tags = remember(bodyValue.text) { TagDetector.find(bodyValue.text) }
+    val tags = remember(bodyValue.text) { tagMemo.findAll(bodyValue.text) }
     // Links to other notes ([[Name]], see NoteLinks.kt). Only on a page that can follow them.
     val noteLinks = remember(bodyValue.text, linkHost != null) {
-        if (linkHost != null) NoteLinks.find(bodyValue.text) else emptyList()
+        if (linkHost != null) noteLinkMemo.findAll(bodyValue.text) else emptyList()
     }
     val textStyling = remember(links, formatSpans, tags, linkColor, markerColor, findMatches, findIndex, noteLinks) {
         NoteTextTransformation(
