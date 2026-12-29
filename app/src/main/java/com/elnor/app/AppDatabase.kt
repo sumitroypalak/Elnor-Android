@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.json.JSONArray
 
@@ -64,9 +65,14 @@ object ElnorDatabase {
         // The database is encrypted (see DatabaseEncryption). The passphrase is null only when an old,
         // ordinary database could not be encrypted yet: it is then opened as before, and the next
         // start tries again.
-        DatabaseEncryption.prepare(appContext, DATABASE_NAME)?.let { passphrase ->
-            builder.openHelperFactory(SupportOpenHelperFactory(passphrase))
-        }
+        // This runs at the first use of the database, on a background thread (see LazyOpenHelperFactory)
+        builder.openHelperFactory(
+            LazyOpenHelperFactory {
+                DatabaseEncryption.prepare(appContext, DATABASE_NAME)
+                    ?.let { SupportOpenHelperFactory(it) }
+                    ?: FrameworkSQLiteOpenHelperFactory()
+            }
+        )
         return builder.build()
     }
 }
