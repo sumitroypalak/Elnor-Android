@@ -433,8 +433,7 @@ fun EditorScreen(
     // that was emptied goes to the Trash like on Back, so neither is archived.
     fun toggleArchive() {
         val target = current ?: return
-        val archive = !saveFailed && (title.isNotBlank() || bodyValue.text.isNotBlank() ||
-            !photoIds.isNullOrEmpty() || !audios.isNullOrEmpty())
+        val archive = !saveFailed && !viewModel.isOpenNoteBlank()
         saveAndClose()
         if (archive) onToggleArchive?.invoke(target)
     }
@@ -442,7 +441,9 @@ fun EditorScreen(
     // A tap under the text of a short note: the cursor goes to the end of the text
     val keyboard = LocalSoftwareKeyboardController.current
     val continueWriting: () -> Unit = {
-        bodyValue = TextFieldValue(bodyValue.text, TextRange(bodyValue.text.length))
+        val end = bodyValue.text.length
+        bodyValue = TextFieldValue(bodyValue.text, TextRange(end))
+        viewModel.onBodyChange(bodyValue.text, end, end) // Undo remembers where the cursor is
         runCatching { bodyFocus.requestFocus() }
         keyboard?.show()
     }

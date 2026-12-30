@@ -308,9 +308,22 @@ class NoteEditorViewModel(
     private fun hasBody(session: Session, body: String): Boolean =
         body.isNotBlank() && !(session.startedNew && MarkdownFormat.isChecklistStarter(body))
 
+    /** No title, no text and no attachments: a note that is not worth keeping. */
+    private fun isBlankNote(session: Session, title: String, body: String): Boolean =
+        title.isBlank() && !hasBody(session, body) && session.attachmentCount == 0
+
+    /**
+     * True when the open note is empty, so [onBack] would not keep it (a stored one goes to the
+     * Trash). The page asks before it archives the note.
+     */
+    fun isOpenNoteBlank(): Boolean {
+        val current = session ?: return true
+        return isBlankNote(current, draftTitle.trim(), draftBody.trim())
+    }
+
     /** Puts a save in the queue and remembers if it has text (see [Session.lastQueuedHasText]). */
     private fun enqueueSave(session: Session, title: String, body: String, fromPause: Boolean = false) {
-        session.lastQueuedHasText = title.isNotBlank() || hasBody(session, body) || session.attachmentCount > 0
+        session.lastQueuedHasText = !isBlankNote(session, title, body)
         commands.trySend(Command.Save(session, title, body, fromPause))
     }
 
@@ -528,7 +541,7 @@ class NoteEditorViewModel(
         val id = session.id
 
         // Nothing written: a blank note is not worth saving ...
-        if (title.isBlank() && !hasBody(session, body) && session.attachmentCount == 0) {
+        if (isBlankNote(session, title, body)) {
             // A pause-save leaves an emptied note alone (the user may still be typing)
             if (id != null && trashWhenBlank) {
                 // ... and an existing note that was emptied leaves the list. It goes to the

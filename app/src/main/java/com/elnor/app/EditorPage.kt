@@ -200,10 +200,7 @@ private fun TitleField(title: String, onTitleChange: (String) -> Unit, onNext: (
     )
 }
 
-/**
- * The text of the note. It is as tall as its text, and keeps the cursor on the screen while the
- * keyboard is open.
- */
+/** The text of the note. It is as tall as its text, and keeps the cursor on the screen. */
 @Composable
 private fun BodyField(
     value: TextFieldValue,
@@ -216,18 +213,24 @@ private fun BodyField(
     val density = LocalDensity.current
     val bringIntoView = remember { BringIntoViewRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val imeHeight = WindowInsets.ime.getBottom(density)
-    // Not state: only remembers if the keyboard is on its way out
-    val lastImeHeight = remember { intArrayOf(0) }
-    LaunchedEffect(focused, value.selection, layout, imeHeight) {
-        val closing = imeHeight < lastImeHeight[0]
-        lastImeHeight[0] = imeHeight
-        val result = layout ?: return@LaunchedEffect
-        // While the keyboard closes the page must stay where the user scrolled it
-        if (!focused || imeHeight == 0 || closing) return@LaunchedEffect
+    // Where the cursor is inside the text field (null until the text is laid out)
+    val cursor = layout?.let {
         // The layout can be one frame behind the text
-        val offset = value.selection.end.coerceIn(0, result.layoutInput.text.length)
-        bringIntoView.bringIntoView(result.getCursorRect(offset))
+        it.getCursorRect(value.selection.end.coerceIn(0, it.layoutInput.text.length))
+    }
+    val imeHeight = WindowInsets.ime.getBottom(density)
+    // Not state: only remembers if the keyboard is on its way in
+    val lastImeHeight = remember { intArrayOf(0) }
+    // The cursor moved (typing, Find, Undo): follow it, also without an on-screen keyboard
+    LaunchedEffect(focused, cursor) {
+        if (focused && cursor != null) bringIntoView.bringIntoView(cursor)
+    }
+    // The keyboard comes up and takes room from the page: keep the cursor above it. While it
+    // goes down the page stays where the user scrolled it.
+    LaunchedEffect(imeHeight) {
+        val opening = imeHeight > lastImeHeight[0]
+        lastImeHeight[0] = imeHeight
+        if (opening && focused && cursor != null) bringIntoView.bringIntoView(cursor)
     }
 
     BasicTextField(
