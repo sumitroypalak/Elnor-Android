@@ -2,72 +2,47 @@
 
 package com.elnor.app
 
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-// The top bar of the note page (split out of EditorScreen.kt, nothing changed in how it works).
+// The top bar of the note page: Back, and one capsule with the actions that are about the whole
+// note (Preview, Pin, Archive). The other actions are in the bottom bar (EditorBottomArea.kt).
 
 /**
- * Back arrow, Undo / Redo, Preview and the three-dot menu (Find in note, Pin, Copy, Share, Print / Save as PDF,
- * Save as a file, Delete).
- *
- * The bar only draws and reports clicks: the page ([EditorScreen]) owns the text and does the work
- * in [onBack], [onUndo], [onRedo], [onFind], [onTogglePreview], [onTogglePin] and [onDelete].
- * [title] and [bodyText] are the text that is on the screen now (also if it is not saved yet), used
- * by Copy, Share and Save as a file.
- *
- * While [previewMode] is on (the note is shown as a reading page) there is no text field to work
- * on, so Undo, Redo and Find are left out, and the Preview button turns into the Edit button.
+ * The bar only draws and reports clicks: the page ([EditorScreen]) does the work. A button that
+ * can do nothing yet (Pin and Archive of a note that is not saved) is shown dimmed.
  */
 @Composable
 internal fun EditorTopBar(
-    title: String,
-    bodyText: String,
     compactHeight: Boolean,
     bgColor: Color,
-    canUndo: Boolean,
-    canRedo: Boolean,
-    canPin: Boolean,
-    pinned: Boolean,
-    canDelete: Boolean,
     previewMode: Boolean,
+    /** There is text to read, or the preview is on. */
+    canPreview: Boolean,
+    pinned: Boolean,
+    canPin: Boolean,
+    /** false: this page has no Archive button. */
+    showArchive: Boolean,
+    archived: Boolean,
+    canArchive: Boolean,
     onBack: () -> Unit,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    onFind: () -> Unit,
     onTogglePreview: () -> Unit,
     onTogglePin: () -> Unit,
-    onDelete: () -> Unit,
-    onAddPhoto: () -> Unit = {},
-    onRecordVoice: () -> Unit = {}
+    onToggleArchive: () -> Unit
 ) {
-    val context = LocalContext.current
-
-    // Save the note as a file: Android's "Save as" screen asks where. The text is taken when the
-    // user has chosen the place, so the file has what is on the screen at that moment.
-    var moreMenuOpen by remember { mutableStateOf(false) }
-    val saveTxtLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(NoteExportFormat.TXT.mimeType)
-    ) { uri ->
-        if (uri != null) saveNoteToUri(context, uri, title, bodyText, NoteExportFormat.TXT)
-    }
-    val saveMdLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(NoteExportFormat.MD.mimeType)
-    ) { uri ->
-        if (uri != null) saveNoteToUri(context, uri, title, bodyText, NoteExportFormat.MD)
-    }
-
     TopAppBar(
         title = {},
         // Normal height is 64.dp; a phone held sideways gives the text more room
@@ -81,136 +56,64 @@ internal fun EditorTopBar(
             }
         },
         actions = {
-            // Undo and Redo work on the text field, which is not there in the preview
-            if (!previewMode) {
-                IconButton(onClick = onUndo, enabled = canUndo) {
-                    Icon(UndoIcon, contentDescription = "Undo")
-                }
-                IconButton(onClick = onRedo, enabled = canRedo) {
-                    Icon(RedoIcon, contentDescription = "Redo")
-                }
-            }
-            // Preview (an eye): the note as a reading page, with the formatting marks hidden. In the
-            // preview the button is a pencil that goes back to editing. Only when there is some
-            // text to show.
-            if (previewMode || bodyText.isNotEmpty()) {
-                IconButton(onClick = onTogglePreview) {
-                    if (previewMode) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit note")
-                    } else {
-                        Icon(PreviewIcon, contentDescription = "Preview note")
-                    }
-                }
-            }
-            // The title and the text that are on the screen now (also if not saved yet)
-            val copyText = noteTextForCopy(title, bodyText)
-            // One three-dot menu: Find in note, Pin, Add photo, Record voice note, Copy, Share, Save as a file, and Delete
-            run {
-                Box {
-                    IconButton(onClick = { moreMenuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More options")
-                    }
-                    LockAwareDropdownMenu(
-                        expanded = moreMenuOpen,
-                        onDismissRequest = { moreMenuOpen = false }
-                    ) {
-                        // Find works on the text field: only while editing, and with text to look in
-                        if (!previewMode && bodyText.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("Find in note") },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    onFind()
-                                }
-                            )
-                        }
-                        if (canPin) {
-                            DropdownMenuItem(
-                                text = { Text(if (pinned) "Unpin note" else "Pin note") },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    onTogglePin()
-                                }
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text("Add photo") },
-                            onClick = {
-                                moreMenuOpen = false
-                                onAddPhoto()
-                            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.padding(end = 8.dp)
+            ) {
+                Row {
+                    if (canPreview) {
+                        TopBarAction(
+                            icon = if (previewMode) Icons.Default.Edit else PreviewIcon,
+                            label = if (previewMode) "Edit note" else "Preview note",
+                            selected = previewMode,
+                            onClick = onTogglePreview
                         )
-                        DropdownMenuItem(
-                            text = { Text("Record voice note") },
-                            onClick = {
-                                moreMenuOpen = false
-                                onRecordVoice()
-                            }
+                    }
+                    TopBarAction(
+                        icon = if (pinned) PinIcon else PinOutlineIcon,
+                        label = if (pinned) "Unpin note" else "Pin note",
+                        selected = pinned,
+                        enabled = canPin,
+                        onClick = onTogglePin
+                    )
+                    if (showArchive) {
+                        TopBarAction(
+                            icon = ArchiveIcon,
+                            label = if (archived) "Unarchive note" else "Archive note",
+                            selected = archived,
+                            enabled = canArchive,
+                            onClick = onToggleArchive
                         )
-                        if (copyText.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text("Copy text") },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    copyTextToClipboard(context, copyText)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Share") },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    AppLock.expectExternalScreen() // the Share sheet is not "leaving" Elnor
-                                    shareNote(context, title, bodyText)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Print / Save as PDF") },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    AppLock.expectExternalScreen() // the print screen is not "leaving" Elnor
-                                    printNote(context, title, bodyText)
-                                }
-                            )
-                            for (format in NoteExportFormat.entries) {
-                                DropdownMenuItem(
-                                    text = { Text(format.label) },
-                                    onClick = {
-                                        moreMenuOpen = false
-                                        AppLock.expectExternalScreen() // the "Save as" screen is not "leaving" Elnor
-                                        val name = NoteExport.fileName(title, bodyText, format)
-                                        val launched = runCatching {
-                                            when (format) {
-                                                NoteExportFormat.TXT -> saveTxtLauncher.launch(name)
-                                                NoteExportFormat.MD -> saveMdLauncher.launch(name)
-                                            }
-                                        }.isSuccess
-                                        if (!launched) {
-                                            Toast.makeText(
-                                                context.applicationContext,
-                                                "Could not open the Save screen",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                        if (canDelete) HorizontalDivider()
-                        if (canDelete) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                                },
-                                onClick = {
-                                    moreMenuOpen = false
-                                    onDelete()
-                                }
-                            )
-                        }
                     }
                 }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = bgColor)
     )
+}
+
+/** One round button of the capsule. It goes to a filled rounded square while it is [selected]. */
+@Composable
+private fun TopBarAction(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (selected) scheme.onPrimaryContainer else scheme.onSurface
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = morphShape(selected),
+        color = if (selected) scheme.primaryContainer else Color.Transparent,
+        contentColor = if (enabled) tint else tint.copy(alpha = 0.38f),
+        modifier = Modifier.size(48.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = label)
+        }
+    }
 }

@@ -449,8 +449,20 @@ fun ElnorApp(
                     ElnorLoadingIndicator()
                 }
             } else {
+                // Also finds a new note once it is saved, for Pin and Archive
+                val openNoteId by editorViewModel.openNoteId.collectAsState()
                 EditorScreen(
                     note = editingNote,
+                    storedNote = editingNote ?: everyNote.firstOrNull { it.id == openNoteId },
+                    onToggleArchive = { target ->
+                        if (target.archivedAt == null) {
+                            archiveNotes(listOf(target.id))
+                        } else {
+                            haptic(HapticKind.CONFIRM)
+                            ApplicationScope.scope.launch { repository.unarchiveMany(listOf(target.id)) }
+                            showPlainMessage(uiScope, snackbarHostState, unarchivedMessage(1))
+                        }
+                    },
                     viewModel = editorViewModel,
                     onClose = { editorOpen = false },
                     linkHost = noteLinkHost,

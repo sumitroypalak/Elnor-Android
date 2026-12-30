@@ -168,6 +168,11 @@ private fun ArchiveContent(
                     viewModel = editorViewModel,
                     onClose = onCloseEditor,
                     backGesture = backGesture,
+                    onToggleArchive = { target ->
+                        haptic(HapticKind.CONFIRM)
+                        ApplicationScope.scope.launch { repository.unarchiveMany(listOf(target.id)) }
+                        showPlainMessage(uiScope, snackbarHostState, unarchivedMessage(1))
+                    },
                     // The editor already moved the note to the Trash. The list shows the message.
                     onNoteDeleted = { deleted ->
                         uiScope.launch {
