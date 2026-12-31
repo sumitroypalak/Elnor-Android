@@ -25,12 +25,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -599,8 +597,9 @@ internal fun rememberVoicePlayer(): VoicePlayer {
 }
 
 /**
- * The voice notes of a note as rows under the title: a play / pause button, the time with a
- * progress bar, and a bin button that asks before it calls [onRemove].
+ * The voice notes of a note as one group of rows under the text: a play / pause button (it goes
+ * squared while it plays), a wave that shows the progress, the time, and a bin button that asks
+ * before it calls [onRemove].
  */
 @Composable
 internal fun NoteAudiosList(
@@ -613,54 +612,59 @@ internal fun NoteAudiosList(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        for (audio in audios) {
+        audios.forEachIndexed { index, audio ->
             androidx.compose.runtime.key(audio.audioId) {
                 val current = player.currentId == audio.audioId
                 val playing = current && player.isPlaying
                 val position = if (current) player.positionMs else 0L
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f),
+                    shape = segmentShape(index, audios.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        IconButton(onClick = { player.toggle(audio.audioId) }) {
-                            Icon(
-                                if (playing) PauseIcon else PlayIcon,
-                                contentDescription = if (playing) "Pause voice note" else "Play voice note",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                        Surface(
+                            onClick = { player.toggle(audio.audioId) },
+                            shape = morphShape(playing),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    if (playing) PauseIcon else PlayIcon,
+                                    contentDescription = if (playing) "Pause voice note" else "Play voice note"
+                                )
+                            }
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "${VoiceClip.formatTime(position)} / ${VoiceClip.formatTime(audio.durationMs)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            // A wave that moves while the note plays and is a flat line when it is not
-                            val waveHeight by animateFloatAsState(
-                                targetValue = if (playing) 1f else 0f,
-                                animationSpec = Motion.effects(),
-                                label = "voiceWave"
-                            )
-                            LinearWavyProgressIndicator(
-                                progress = { VoiceClip.progress(position, audio.durationMs) },
-                                modifier = Modifier.fillMaxWidth(),
-                                amplitude = { waveHeight }
-                            )
-                        }
+                        // A wave that moves while the note plays and is a flat line when it is not
+                        val waveHeight by animateFloatAsState(
+                            targetValue = if (playing) 1f else 0f,
+                            animationSpec = Motion.effects(),
+                            label = "voiceWave"
+                        )
+                        LinearWavyProgressIndicator(
+                            progress = { VoiceClip.progress(position, audio.durationMs) },
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            amplitude = { waveHeight }
+                        )
+                        Text(
+                            "${VoiceClip.formatTime(position)} / ${VoiceClip.formatTime(audio.durationMs)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            maxLines = 1
+                        )
                         IconButton(onClick = { removeId = audio.audioId }) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = "Delete voice note",
-                                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
                     }

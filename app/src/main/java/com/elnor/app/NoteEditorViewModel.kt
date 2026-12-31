@@ -228,13 +228,33 @@ class NoteEditorViewModel(
         }
     }
 
+    /** Is [open] the session of the page that shows [note] (null: the page of a new note)? */
+    private fun isSessionOf(open: Session, note: Note?): Boolean =
+        if (note == null) open.startedNew else note.id == open.id || note.id == open.reservedId
+
+    /**
+     * The text of the open session if it is the one of the page that shows [note], else null. A
+     * page that was built again without its saved state (the layout went from one pane to two, or
+     * back) starts with this text, not with the stored one.
+     */
+    fun draftOf(note: Note?): EditSnapshot? {
+        val current = session ?: return null
+        return if (isSessionOf(current, note)) snapshot() else null
+    }
+
     /**
      * Starts an editing session: [note] to edit, or null for a new note.
-     * Does nothing if a session is already open (for example after rotating the screen),
-     * so the text the user typed is kept.
+     * Does nothing if the session of this page is already open (for example after rotating the
+     * screen), so the text the user typed is kept. A session of another note that was never
+     * closed is saved and closed first.
      */
     fun open(note: Note?) {
-        if (session != null) return
+        val left = session
+        if (left != null) {
+            if (isSessionOf(left, note)) return
+            // Without this the text of the new page would be saved into the old note
+            onBack()
+        }
         // A new page that finds an id here is the same new note after the app process was closed
         // and started again: it must update that note, not insert a second one.
         val resumedId = if (note == null) savedState.get<Long>(KEY_DRAFT_NOTE_ID) else null
@@ -308,9 +328,22 @@ class NoteEditorViewModel(
     private fun hasBody(session: Session, body: String): Boolean =
         body.isNotBlank() && !(session.startedNew && MarkdownFormat.isChecklistStarter(body))
 
+    /** No title, no text and no attachments: a note that is not worth keeping. */
+    private fun isBlankNote(session: Session, title: String, body: String): Boolean =
+        title.isBlank() && !hasBody(session, body) && session.attachmentCount == 0
+
+    /**
+     * True when the open note is empty, so [onBack] would not keep it (a stored one goes to the
+     * Trash). The page asks before it archives the note.
+     */
+    fun isOpenNoteBlank(): Boolean {
+        val current = session ?: return true
+        return isBlankNote(current, draftTitle.trim(), draftBody.trim())
+    }
+
     /** Puts a save in the queue and remembers if it has text (see [Session.lastQueuedHasText]). */
     private fun enqueueSave(session: Session, title: String, body: String, fromPause: Boolean = false) {
-        session.lastQueuedHasText = title.isNotBlank() || hasBody(session, body) || session.attachmentCount > 0
+        session.lastQueuedHasText = !isBlankNote(session, title, body)
         commands.trySend(Command.Save(session, title, body, fromPause))
     }
 
@@ -528,7 +561,7 @@ class NoteEditorViewModel(
         val id = session.id
 
         // Nothing written: a blank note is not worth saving ...
-        if (title.isBlank() && !hasBody(session, body) && session.attachmentCount == 0) {
+        if (isBlankNote(session, title, body)) {
             // A pause-save leaves an emptied note alone (the user may still be typing)
             if (id != null && trashWhenBlank) {
                 // ... and an existing note that was emptied leaves the list. It goes to the

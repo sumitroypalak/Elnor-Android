@@ -157,6 +157,31 @@ class NoteEditorPhotosTest {
     }
 
     @Test
+    fun aNoteWithOnlyAPhoto_isNotBlankForThePage() = runTest {
+        val repo = Repo(existing)
+        val vm = viewModel(repo)
+        vm.open(existing)
+        vm.imagesLoaded(1)
+        vm.onTitleChange("")
+        vm.onBodyChange("  ")
+
+        assertEquals(false, vm.isOpenNoteBlank())
+        vm.imagesChanged(0)
+        assertEquals(true, vm.isOpenNoteBlank())
+    }
+
+    @Test
+    fun aNewNoteWithOnlyTheChecklistStarter_isBlankForThePage() = runTest {
+        val vm = viewModel(Repo())
+        vm.open(null)
+        vm.onBodyChange(MarkdownFormat.CHECKLIST_STARTER)
+        assertEquals(true, vm.isOpenNoteBlank())
+
+        vm.onBodyChange(MarkdownFormat.CHECKLIST_STARTER + "milk")
+        assertEquals(false, vm.isOpenNoteBlank())
+    }
+
+    @Test
     fun onlyTheFirstCountThePageGives_isTheStartingCount() = runTest {
         val repo = Repo(existing)
         val vm = viewModel(repo)

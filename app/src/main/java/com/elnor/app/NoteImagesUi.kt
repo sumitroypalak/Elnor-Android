@@ -15,16 +15,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -72,8 +73,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// Photos in a note: the picture button, the row of small pictures on the note page, and the full
-// screen viewer. The photos are kept apart from the text (see NoteImages), so nothing here changes
+// Photos in a note: the picture button, the photo block on the note page, and the full screen
+// viewer. The photos are kept apart from the text (see NoteImages), so nothing here changes
 // the text of the note.
 
 /** The "Add photo" button: a picture frame with a hill and a sun. Drawn here (material-icons-core has no such icon). */
@@ -152,29 +153,78 @@ internal fun EncryptedImage(
     }
 }
 
-/** The small pictures of a note, side by side. A tap on one calls [onOpen] with its place in the row. */
+/** The corner of the whole photo block, and of each photo inside it, and the gap between two. */
+private val GalleryCorner = 24.dp
+private val GalleryGap = 3.dp
+
+/**
+ * The photos of a note as one block at the top of the page: one photo fills it, two share it, and
+ * from three on the first is large with two small ones beside it. The last tile says how many more
+ * there are (the viewer shows all of them). A tap calls [onOpen] with the place of the photo.
+ */
 @Composable
-internal fun NoteImagesRow(
+internal fun NoteImagesGallery(
     imageIds: List<String>,
     compact: Boolean,
     onOpen: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val size = if (compact) 72.dp else 96.dp
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    if (imageIds.isEmpty()) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(if (compact) 128.dp else 208.dp)
+            .clip(RoundedCornerShape(GalleryCorner)),
+        horizontalArrangement = Arrangement.spacedBy(GalleryGap)
     ) {
-        itemsIndexed(imageIds, key = { _, id -> id }) { index, id ->
-            EncryptedImage(
-                imageId = id,
-                maxEdge = 384,
-                modifier = Modifier
-                    .size(size)
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onOpen(index) }
-            )
+        GalleryTile(
+            imageIds, 0, onOpen, maxEdge = 1024,
+            modifier = Modifier.weight(if (imageIds.size > 2) 1.7f else 1f).fillMaxHeight()
+        )
+        if (imageIds.size == 2) {
+            GalleryTile(imageIds, 1, onOpen, maxEdge = 1024, modifier = Modifier.weight(1f).fillMaxHeight())
+        } else if (imageIds.size > 2) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(GalleryGap)
+            ) {
+                GalleryTile(imageIds, 1, onOpen, maxEdge = 512, modifier = Modifier.weight(1f).fillMaxWidth())
+                GalleryTile(
+                    imageIds, 2, onOpen, maxEdge = 512,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    more = imageIds.size - 3
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalleryTile(
+    imageIds: List<String>,
+    index: Int,
+    onOpen: (Int) -> Unit,
+    maxEdge: Int,
+    modifier: Modifier,
+    /** Photos that have no tile of their own. */
+    more: Int = 0
+) {
+    val id = imageIds[index]
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(SEGMENT_INNER_DP.dp))
+            .clickable(onClickLabel = "Open photo") { onOpen(index) },
+        contentAlignment = Alignment.Center
+    ) {
+        // key: a tile that gets another photo must not show the old picture while it loads
+        key(id) { EncryptedImage(imageId = id, maxEdge = maxEdge, modifier = Modifier.fillMaxSize()) }
+        if (more > 0) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("+$more", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+            }
         }
     }
 }
@@ -217,7 +267,7 @@ internal fun PhotoViewer(
             Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp)
             ) {
-                androidx.compose.foundation.layout.Row(
+                Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

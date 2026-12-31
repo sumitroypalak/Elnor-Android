@@ -442,6 +442,12 @@ fun ElnorApp(
     // The editor: the page of one note (or a new note)
     val editorPane: @Composable () -> Unit = {
         key(editorSession) {
+            // A page keeps its note while it closes. A note that was deleted, emptied or archived
+            // leaves the lists before the closing animation ends, and a page that turned into a
+            // "new note" then would leave an editing session open for the next note.
+            val lastNote = remember { arrayOfNulls<Note>(1) }
+            if (editingNote != null) lastNote[0] = editingNote
+            val pageNote = editingNote ?: lastNote[0]
             if (editingNoteId != null && (!notesLoaded || (editingNote == null && archivedNotes == null))) {
                 // The page came back after the app was closed: wait for the notes, so the note that
                 // was open is found and not mistaken for a new one
@@ -449,8 +455,20 @@ fun ElnorApp(
                     ElnorLoadingIndicator()
                 }
             } else {
+                // Also finds a new note once it is saved, for Pin and Archive
+                val openNoteId by editorViewModel.openNoteId.collectAsState()
                 EditorScreen(
-                    note = editingNote,
+                    note = pageNote,
+                    storedNote = pageNote ?: everyNote.firstOrNull { it.id == openNoteId },
+                    onToggleArchive = { target ->
+                        if (target.archivedAt == null) {
+                            archiveNotes(listOf(target.id))
+                        } else {
+                            haptic(HapticKind.CONFIRM)
+                            ApplicationScope.scope.launch { repository.unarchiveMany(listOf(target.id)) }
+                            showPlainMessage(uiScope, snackbarHostState, unarchivedMessage(1))
+                        }
+                    },
                     viewModel = editorViewModel,
                     onClose = { editorOpen = false },
                     linkHost = noteLinkHost,

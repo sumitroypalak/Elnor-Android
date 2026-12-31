@@ -2,6 +2,7 @@ package com.elnor.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,38 +43,45 @@ internal fun MarkdownPreviewView(
     onOpenLink: (LinkSpan) -> Unit,
     onToggleCheck: (lineIndex: Int) -> Unit,
     onOpenNoteLink: ((name: String) -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Scrolls with the text, above it (the photos and the title of the note page). */
+    header: @Composable () -> Unit = {},
+    /** Scrolls with the text, below it (the voice notes). */
+    footer: @Composable () -> Unit = {}
 ) {
     // Calculated again only when the text changes (not on every redraw)
     val blocks = remember(text) { MarkdownPreview.parse(text) }
 
-    if (blocks.isEmpty()) {
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                "Nothing to preview yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-            )
-        }
-        return
-    }
-
     val accent = MaterialTheme.colorScheme.primary
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        itemsIndexed(blocks) { index, block ->
-            PreviewBlockView(
-                block = block,
-                first = index == 0,
-                accent = accent,
-                onOpenLink = onOpenLink,
-                onToggleCheck = onToggleCheck,
-                onOpenNoteLink = onOpenNoteLink
-            )
+        item { Column { header() } }
+        if (blocks.isEmpty()) {
+            item {
+                Text(
+                    "Nothing to preview yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
         }
+        itemsIndexed(blocks) { index, block ->
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                PreviewBlockView(
+                    block = block,
+                    first = index == 0,
+                    accent = accent,
+                    onOpenLink = onOpenLink,
+                    onToggleCheck = onToggleCheck,
+                    onOpenNoteLink = onOpenNoteLink
+                )
+            }
+        }
+        item { Column { footer() } }
     }
 }
 

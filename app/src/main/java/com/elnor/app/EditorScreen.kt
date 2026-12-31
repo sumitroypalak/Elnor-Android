@@ -16,12 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -31,8 +30,8 @@ import kotlinx.coroutines.withContext
 // ----------------------------- Editor screen -------------------------------
 //
 // This file holds the state and the logic of the note page. The parts that only draw are in their
-// own files: EditorTopBar.kt (top bar and its menu), EditorTextCard.kt (title and text fields),
-// EditorBottomArea.kt (formatting buttons, link button, count) and UnsavedNoteDialog.kt.
+// own files: EditorTopBar.kt (top bar), EditorPage.kt (photos, title, text, voice notes),
+// EditorBottomArea.kt (link button, bottom bar and its menus) and UnsavedNoteDialog.kt.
 
 @Composable
 fun EditorScreen(
@@ -60,7 +59,18 @@ fun EditorScreen(
      * Where the progress of the Back gesture goes, so the screen that shows this page can let it
      * follow the finger (predictive back). null = the page just closes.
      */
-    backGesture: BackGesture? = null
+    backGesture: BackGesture? = null,
+    /**
+     * The stored form of the note on this page. For a new note [note] stays null, so the screen
+     * that owns the list looks the saved one up (by [NoteEditorViewModel.openNoteId]). Pin and
+     * Archive work on it.
+     */
+    storedNote: Note? = note,
+    /**
+     * The Archive button. The page is already saved and closed when this runs: the screen that
+     * owns the list archives (or unarchives) the note and says so. null: no Archive button.
+     */
+    onToggleArchive: ((Note) -> Unit)? = null
 ) {
     val bgColor = MaterialTheme.colorScheme.background
     // A phone held sideways has very little height: the bars above and below the text get smaller
@@ -70,10 +80,10 @@ fun EditorScreen(
     // A long title or text is not put into the saved state itself (see LargeText.kt)
     val context = LocalContext.current
     var title by rememberSaveable(noteKey, stateSaver = remember { titleSaver(context) }) {
-        mutableStateOf(note?.title ?: initialTitle)
+        mutableStateOf(viewModel.draftOf(note)?.title ?: note?.title ?: initialTitle)
     }
     var bodyValue by rememberSaveable(noteKey, stateSaver = remember { bodySaver(context) }) {
-        val text = note?.body ?: initialBody
+        val text = viewModel.draftOf(note)?.body ?: note?.body ?: initialBody
         // cursor starts at the end of the existing text
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
@@ -148,6 +158,8 @@ fun EditorScreen(
         )
     }
     var bodyFocused by remember { mutableStateOf(false) }
+    // "Aa": the bottom bar shows the formatting buttons while the text has the focus
+    var formatOpen by rememberSaveable { mutableStateOf(false) }
     val cursor = bodyValue.selection
     val activeLink = if (bodyFocused && cursor.collapsed) {
         LinkDetector.linkAtCursor(links, cursor.start)
@@ -308,6 +320,9 @@ fun EditorScreen(
         onClose()
     }
 
+    // The note as it is in storage now (null while a new note is not saved yet)
+    val current = note ?: storedNote
+
     // Delete: no question. The note goes to the Trash, the page closes, and the next screen
     // shows "Note moved to Trash" with Undo.
     fun deleteAndClose() {
@@ -321,26 +336,25 @@ fun EditorScreen(
                     title = title.trim(),
                     body = bodyValue.text.trim(),
                     updatedAt = System.currentTimeMillis(),
-                    // [note] is kept up to date by the list, so this is the pin of this moment
+                    // [current] is kept up to date by the list, so this is the pin of this moment
                     // (also after the Pin button of this page was used)
-                    pinnedAt = note?.pinnedAt,
-                    archivedAt = note?.archivedAt
+                    pinnedAt = current?.pinnedAt,
+                    archivedAt = current?.archivedAt
                 )
             )
         }
     }
 
-    // Pin / Unpin in the top bar. Only for a note that is already in the list (a brand new note
-    // gets the button when it is opened again) and not for an archived one (it cannot be pinned).
-    // The pin is read from [note], which the list keeps up to date, so the icon changes by itself.
-    val pinned = note?.pinnedAt != null
-    val canPin = note != null && note.archivedAt == null
+    // Pin / Unpin in the top bar. Only for a note that is stored and not for an archived one (it
+    // cannot be pinned). The list keeps [current] up to date, so the icon changes by itself.
+    val pinned = current?.pinnedAt != null
+    val canPin = current != null && current.archivedAt == null
     fun togglePin() {
-        val current = note ?: return
+        val target = current ?: return
         haptic(HapticKind.CONFIRM)
         val repository = RoomNoteRepository.get(context.applicationContext)
         ApplicationScope.scope.launch {
-            repository.setPinned(current.id, current.pinnedAt == null)
+            repository.setPinned(target.id, target.pinnedAt == null)
         }
     }
 
@@ -388,7 +402,8 @@ fun EditorScreen(
     // how many there were when the page opened (not a change), and later when one is added or removed.
     val photoIds = rememberNoteImageIds(pageNoteId)
     LaunchedEffect(photoIds != null, openNoteId) {
-        photoIds?.let { viewModel.imagesLoaded(it.size) }
+        // A page that is sliding out must not give its counts to the session of the next one
+        if (openNoteId == pageNoteId) photoIds?.let { viewModel.imagesLoaded(it.size) }
     }
     val photoAdder = rememberPhotoAdder(pageNoteId) { id, count ->
         // The import may end after another note was opened: its count is not for that one
@@ -398,7 +413,7 @@ fun EditorScreen(
     // tells the ViewModel (a first number is the starting count, a later change saves the note).
     val audios = rememberNoteAudios(pageNoteId)
     LaunchedEffect(audios?.size, openNoteId) {
-        audios?.let { viewModel.audiosObserved(it.size) }
+        if (openNoteId == pageNoteId) audios?.let { viewModel.audiosObserved(it.size) }
     }
     val voicePlayer = rememberVoicePlayer()
     val voiceRecording = rememberVoiceRecording(pageNoteId, audios?.size ?: 0)
@@ -413,6 +428,26 @@ fun EditorScreen(
     }
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoScope = rememberCoroutineScope()
+
+    // Archive / Unarchive: save and close first, so the editing session has ended before the note
+    // moves between the lists. A note whose save failed stays open (saveAndClose asks), and one
+    // that was emptied goes to the Trash like on Back, so neither is archived.
+    fun toggleArchive() {
+        val target = current ?: return
+        val archive = !saveFailed && !viewModel.isOpenNoteBlank()
+        saveAndClose()
+        if (archive) onToggleArchive?.invoke(target)
+    }
+
+    // A tap under the text of a short note: the cursor goes to the end of the text
+    val keyboard = LocalSoftwareKeyboardController.current
+    val continueWriting: () -> Unit = {
+        val end = bodyValue.text.length
+        bodyValue = TextFieldValue(bodyValue.text, TextRange(end))
+        viewModel.onBodyChange(bodyValue.text, end, end) // Undo remembers where the cursor is
+        runCatching { bodyFocus.requestFocus() }
+        keyboard?.show()
+    }
 
     if (pageNoteId != null && NoteLocks.isLocked(context, pageNoteId)) {
         SecureWhileShown()
@@ -435,36 +470,22 @@ fun EditorScreen(
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.imePadding()) },
         topBar = {
             EditorTopBar(
-                title = title,
-                bodyText = bodyValue.text,
                 compactHeight = compactHeight,
                 bgColor = bgColor,
-                canUndo = canUndo,
-                canRedo = canRedo,
-                canPin = canPin,
-                pinned = pinned,
-                canDelete = canDelete,
                 previewMode = previewMode,
+                canPreview = previewMode || bodyValue.text.isNotEmpty(),
+                pinned = pinned,
+                canPin = canPin,
+                showArchive = onToggleArchive != null,
+                archived = current?.archivedAt != null,
+                canArchive = current != null,
                 onBack = { saveAndClose() },
-                onUndo = {
-                    haptic(HapticKind.TICK)
-                    showSnapshot(viewModel.undo())
-                },
-                onRedo = {
-                    haptic(HapticKind.TICK)
-                    showSnapshot(viewModel.redo())
-                },
-                onFind = { findOpen = true },
                 onTogglePreview = { togglePreview() },
                 onTogglePin = { togglePin() },
-                onDelete = { deleteAndClose() },
-                onAddPhoto = { photoAdder.open() },
-                onRecordVoice = { voiceRecording.start() }
+                onToggleArchive = { toggleArchive() }
             )
         }
     ) { padding ->
-        val dark = bgColor.luminance() < 0.5f
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -472,9 +493,8 @@ fun EditorScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding() // keeps the text above the keyboard
-                .padding(horizontal = 8.dp)
         ) {
-            // Find in note (opened by the search button at the top)
+            // Find in note (opened from the three-dot menu)
             // The bar opens downwards from the top and fades in, and closes the same way
             AnimatedVisibility(
                 visible = findOpen,
@@ -496,15 +516,14 @@ fun EditorScreen(
                 )
             }
 
-            // The title and the text, on one rounded card that fills the rest of the screen
-            EditorTextCard(
-                dark = dark,
+            // Photos, title, text and voice notes, scrolling together
+            EditorPage(
+                modifier = Modifier.weight(1f),
                 title = title,
                 onTitleChange = {
                     title = it
                     viewModel.onTitleChange(it) // saved after a typing pause
                 },
-                lastEdited = lastEdited,
                 bodyValue = bodyValue,
                 onBodyChange = onBodyChange@{
                     // A tap on a box ticks or unticks it. The cursor stays where it was, so the
@@ -537,9 +556,11 @@ fun EditorScreen(
                     viewModel.onBodyChange(next.text, next.selection.start, next.selection.end) // saved after a typing pause
                 },
                 bodyFocus = bodyFocus,
+                bodyFocused = bodyFocused,
                 onBodyFocusChange = { bodyFocused = it },
                 textStyling = textStyling,
                 previewMode = previewMode,
+                metaText = listOfNotNull(lastEdited, formatNoteStats(stats)).joinToString("\n"),
                 onOpenLink = openPreviewLink,
                 onOpenNoteLink = openNoteLink,
                 onToggleCheck = { lineIndex ->
@@ -552,6 +573,7 @@ fun EditorScreen(
                         viewModel.onBodyChange(newText, selection.start, selection.end)
                     }
                 },
+                onContinueWriting = continueWriting,
                 imageIds = photoIds.orEmpty(),
                 compactHeight = compactHeight,
                 onOpenImage = { viewerIndex = it },
@@ -565,14 +587,29 @@ fun EditorScreen(
                 }
             )
 
-            Spacer(Modifier.height(8.dp))
-
-            // The "not saved" line, the formatting buttons and the word / character count
+            // The "not saved" line, the link button and the bottom bar
             EditorBottomArea(
                 saveFailed = saveFailed,
-                bodyFocused = bodyFocused,
                 compactHeight = compactHeight,
-                statsText = formatNoteStats(stats),
+                title = title,
+                bodyText = bodyValue.text,
+                previewMode = previewMode,
+                canFormat = bodyFocused,
+                formatting = formatOpen && bodyFocused && !previewMode,
+                onFormattingChange = { formatOpen = it },
+                canUndo = canUndo,
+                canRedo = canRedo,
+                canDelete = canDelete,
+                onUndo = {
+                    haptic(HapticKind.TICK)
+                    showSnapshot(viewModel.undo())
+                },
+                onRedo = {
+                    haptic(HapticKind.TICK)
+                    showSnapshot(viewModel.redo())
+                },
+                onFind = { findOpen = true },
+                onDelete = { deleteAndClose() },
                 activeLink = activeLink,
                 lastLink = lastLink,
                 onBold = { applyFormat(MarkdownFormat::toggleBold) },
