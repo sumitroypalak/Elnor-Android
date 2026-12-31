@@ -217,7 +217,8 @@ fun backfillSearchText(db: SupportSQLiteDatabase) {
 /**
  * The app used to keep notes in SharedPreferences ("elnor_notes" / "notes", as JSON).
  * When the database file is created for the first time, those notes are copied into it,
- * with searchText filled. The old data is left untouched as a backup.
+ * with searchText filled. The old copy is not encrypted, so it is removed once the database
+ * has opened with the notes in it.
  */
 class LegacyNotesImport(private val context: Context) : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
@@ -234,11 +235,21 @@ class LegacyNotesImport(private val context: Context) : RoomDatabase.Callback() 
         }
     }
 
+    /**
+     * Runs after [onCreate] was committed, and at every later start, so it also removes a copy that
+     * an earlier update left behind (that database went through [onCreate] too). A copy that cannot
+     * be read was never imported: it is kept.
+     */
+    override fun onOpen(db: SupportSQLiteDatabase) {
+        if (readLegacyNotes() != null) legacyPrefs().edit().remove("notes").commit()
+    }
+
+    private fun legacyPrefs() = context.getSharedPreferences("elnor_notes", Context.MODE_PRIVATE)
+
     /** Null when there is nothing to import or the old data cannot be read. */
     private fun readLegacyNotes(): List<Note>? {
         return try {
-            val raw = context.getSharedPreferences("elnor_notes", Context.MODE_PRIVATE)
-                .getString("notes", null) ?: return null
+            val raw = legacyPrefs().getString("notes", null) ?: return null
             val array = JSONArray(raw)
             List(array.length()) { i ->
                 val obj = array.getJSONObject(i)
