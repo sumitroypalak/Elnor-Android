@@ -228,13 +228,33 @@ class NoteEditorViewModel(
         }
     }
 
+    /** Is [open] the session of the page that shows [note] (null: the page of a new note)? */
+    private fun isSessionOf(open: Session, note: Note?): Boolean =
+        if (note == null) open.startedNew else note.id == open.id || note.id == open.reservedId
+
+    /**
+     * The text of the open session if it is the one of the page that shows [note], else null. A
+     * page that was built again without its saved state (the layout went from one pane to two, or
+     * back) starts with this text, not with the stored one.
+     */
+    fun draftOf(note: Note?): EditSnapshot? {
+        val current = session ?: return null
+        return if (isSessionOf(current, note)) snapshot() else null
+    }
+
     /**
      * Starts an editing session: [note] to edit, or null for a new note.
-     * Does nothing if a session is already open (for example after rotating the screen),
-     * so the text the user typed is kept.
+     * Does nothing if the session of this page is already open (for example after rotating the
+     * screen), so the text the user typed is kept. A session of another note that was never
+     * closed is saved and closed first.
      */
     fun open(note: Note?) {
-        if (session != null) return
+        val left = session
+        if (left != null) {
+            if (isSessionOf(left, note)) return
+            // Without this the text of the new page would be saved into the old note
+            onBack()
+        }
         // A new page that finds an id here is the same new note after the app process was closed
         // and started again: it must update that note, not insert a second one.
         val resumedId = if (note == null) savedState.get<Long>(KEY_DRAFT_NOTE_ID) else null

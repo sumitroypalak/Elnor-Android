@@ -267,11 +267,20 @@ fun ElnorRoot(
     var hapticEnabled by remember { mutableStateOf(HapticSettings.enabled) }
     val view = LocalView.current
     var screen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
+    // On a wide screen Home shows a note page next to the list, and another screen takes it away
+    // without its Back button: the note is saved and closed first
+    fun openFromHome(next: AppScreen) {
+        editorViewModel.onBack()
+        screen = next
+    }
     // A "new note" request (launcher shortcut, Quick Settings tile) always goes to the home screen,
     // from Settings, Trash and the others too. The home screen then opens the empty note.
     val newNoteWaiting by QuickNote.requests.pending.collectAsState()
     LaunchedEffect(newNoteWaiting) {
-        if (newNoteWaiting) screen = AppScreen.HOME
+        if (newNoteWaiting && screen != AppScreen.HOME) {
+            editorViewModel.onBack() // a note that is open in the Archive is saved and closed
+            screen = AppScreen.HOME
+        }
     }
     val locked by AppLock.locked.collectAsState()
     val appLockEnabled by AppLock.enabled.collectAsState()
@@ -425,9 +434,9 @@ fun ElnorRoot(
                             repository = repository,
                             taskRepository = taskRepository,
                             editorViewModel = editorViewModel,
-                            onOpenSettings = { screen = AppScreen.SETTINGS },
-                            onOpenArchive = { screen = AppScreen.ARCHIVE },
-                            onOpenTrash = { screen = AppScreen.TRASH }
+                            onOpenSettings = { openFromHome(AppScreen.SETTINGS) },
+                            onOpenArchive = { openFromHome(AppScreen.ARCHIVE) },
+                            onOpenTrash = { openFromHome(AppScreen.TRASH) }
                         )
                     }
                 }

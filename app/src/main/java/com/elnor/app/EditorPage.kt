@@ -213,10 +213,21 @@ private fun BodyField(
     val density = LocalDensity.current
     val bringIntoView = remember { BringIntoViewRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    // Where the cursor is inside the text field (null until the text is laid out)
+    // The end of the selection to keep on the screen: the cursor or end handle, but the start
+    // handle while that one is being dragged (not for a new selection, such as "Select all")
+    val previousSelection = remember { arrayOf(value.selection) }
+    val followed = remember(value.selection) {
+        val before = previousSelection[0]
+        val selection = value.selection
+        previousSelection[0] = selection
+        val startDragged =
+            !before.collapsed && selection.start != before.start && selection.end == before.end
+        if (startDragged) selection.start else selection.end
+    }
+    // Where that end is inside the text field (null until the text is laid out)
     val cursor = layout?.let {
         // The layout can be one frame behind the text
-        it.getCursorRect(value.selection.end.coerceIn(0, it.layoutInput.text.length))
+        it.getCursorRect(followed.coerceIn(0, it.layoutInput.text.length))
     }
     val imeHeight = WindowInsets.ime.getBottom(density)
     // Not state: only remembers if the keyboard is on its way in

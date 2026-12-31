@@ -80,10 +80,10 @@ fun EditorScreen(
     // A long title or text is not put into the saved state itself (see LargeText.kt)
     val context = LocalContext.current
     var title by rememberSaveable(noteKey, stateSaver = remember { titleSaver(context) }) {
-        mutableStateOf(note?.title ?: initialTitle)
+        mutableStateOf(viewModel.draftOf(note)?.title ?: note?.title ?: initialTitle)
     }
     var bodyValue by rememberSaveable(noteKey, stateSaver = remember { bodySaver(context) }) {
-        val text = note?.body ?: initialBody
+        val text = viewModel.draftOf(note)?.body ?: note?.body ?: initialBody
         // cursor starts at the end of the existing text
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
@@ -402,7 +402,8 @@ fun EditorScreen(
     // how many there were when the page opened (not a change), and later when one is added or removed.
     val photoIds = rememberNoteImageIds(pageNoteId)
     LaunchedEffect(photoIds != null, openNoteId) {
-        photoIds?.let { viewModel.imagesLoaded(it.size) }
+        // A page that is sliding out must not give its counts to the session of the next one
+        if (openNoteId == pageNoteId) photoIds?.let { viewModel.imagesLoaded(it.size) }
     }
     val photoAdder = rememberPhotoAdder(pageNoteId) { id, count ->
         // The import may end after another note was opened: its count is not for that one
@@ -412,7 +413,7 @@ fun EditorScreen(
     // tells the ViewModel (a first number is the starting count, a later change saves the note).
     val audios = rememberNoteAudios(pageNoteId)
     LaunchedEffect(audios?.size, openNoteId) {
-        audios?.let { viewModel.audiosObserved(it.size) }
+        if (openNoteId == pageNoteId) audios?.let { viewModel.audiosObserved(it.size) }
     }
     val voicePlayer = rememberVoicePlayer()
     val voiceRecording = rememberVoiceRecording(pageNoteId, audios?.size ?: 0)
